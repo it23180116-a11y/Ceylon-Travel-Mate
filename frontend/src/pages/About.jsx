@@ -18,7 +18,7 @@ const About = () => {
                 </div>
 
                 <div className="relative z-10 max-w-5xl mx-auto animate-fade-up">
-                    <h1 className="text-5xl md:text-8xl font-medium tracking-tight leading-[1.05] mb-8 text-black">
+                    <h1 className="text-4xl sm:text-5xl md:text-8xl font-medium tracking-tight leading-[1.05] mb-8 text-black">
                         Refreshingly <br />
                         <span className="relative inline-block text-[#10b981]">
                             Sri Lanka

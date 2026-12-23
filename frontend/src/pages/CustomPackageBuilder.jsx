@@ -16,10 +16,12 @@ import {
     Calendar
 } from 'lucide-react';
 import CustomPackageMap from '../components/CustomPackageMap';
-import { DEMO_PRICING, DEMO_RECOMMENDATIONS, saveDemoInquiry } from '../data/demoData';
+import { useAuth } from '../context/AuthContext';
+import { DEMO_PRICING, DEMO_RECOMMENDATIONS, DEMO_TRAVELER_ACCOUNT, saveDemoInquiry } from '../data/demoData';
 
 const CustomPackageBuilder = () => {
     const navigate = useNavigate();
+    const { user } = useAuth();
     const [step, setStep] = useState(1);
     const [loading, setLoading] = useState(false);
     const [success, setSuccess] = useState(false);
@@ -123,11 +125,16 @@ const CustomPackageBuilder = () => {
     const handleSubmit = async () => {
         setLoading(true);
         try {
+            const fullName = user?.profile?.name || DEMO_TRAVELER_ACCOUNT.profile.name;
+            const [firstName, ...restName] = fullName.split(' ');
             const inquiryData = {
-                firstName: 'Traveler',
-                lastName: '',
-                email: 'guest@example.com',
-                subject: 'Custom Package Request',
+                userId: user?.uid || DEMO_TRAVELER_ACCOUNT.uid,
+                firstName: firstName || 'Traveler',
+                lastName: restName.join(' '),
+                email: user?.email || DEMO_TRAVELER_ACCOUNT.email,
+                subject: formData.locations.length > 0
+                    ? `Custom Journey: ${formData.locations.slice(0, 3).join(' & ')}`
+                    : 'Custom Package Request',
                 message: `
                     Custom Journey Requested:
                     - Locations: ${formData.locations.join(', ')}
@@ -148,7 +155,7 @@ const CustomPackageBuilder = () => {
 
             saveDemoInquiry(inquiryData);
             setSuccess(true);
-            setTimeout(() => navigate('/packagecatalog'), 3000);
+            setTimeout(() => navigate(user?.role === 'traveler' ? '/user-dashboard' : '/packagecatalog'), 2500);
         } catch (error) {
             console.error(error);
         } finally {
@@ -158,7 +165,7 @@ const CustomPackageBuilder = () => {
 
     if (success) {
         return (
-            <div className="min-h-screen bg-green-100 flex items-center justify-center p-6">
+            <div className="min-h-screen bg-white flex items-center justify-center p-6">
                 <div className="max-w-md w-full text-center space-y-8 animate-fade-in">
                     <div className="w-24 h-24 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto shadow-xl">
                         <Check size={48} strokeWidth={3} />
@@ -176,17 +183,17 @@ const CustomPackageBuilder = () => {
     }
 
     return (
-        <div className="min-h-screen bg-green-100 pt-32 pb-32 font-sans text-black selection:bg-zinc-800 selection:text-white">
+        <div className="min-h-screen bg-white pt-32 pb-32 font-sans text-black selection:bg-zinc-800 selection:text-white">
             <div className="max-w-7xl mx-auto px-6">
                 
                 {/* --- HERO HEADER --- */}
-                <div className="flex flex-col md:flex-row justify-between items-end gap-12 mb-24 animate-fade-up">
+                <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-8 md:gap-12 mb-14 md:mb-24 animate-fade-up">
                     <div className="max-w-xl">
                         <div className="flex items-center gap-4 mb-6">
                             <span className="w-12 h-[1px] bg-zinc-200"></span>
                             <span className="text-[10px] font-bold uppercase tracking-[0.4em] text-[#10b981]">Bespoke Planning</span>
                         </div>
-                        <h1 className="text-6xl md:text-8xl font-normal tracking-tighter leading-none mb-4">
+                        <h1 className="text-4xl sm:text-6xl md:text-8xl font-normal tracking-tighter leading-none mb-4">
                             Signature <br />
                             <span className="italic underline underline-offset-[12px] decoration-zinc-100">Curation</span>
                         </h1>
@@ -237,12 +244,12 @@ const CustomPackageBuilder = () => {
                             
                             <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
                                 {/* Scrollable List of Locations */}
-                                <div className="lg:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-6 h-fit">
+                                <div className="lg:col-span-7 grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-3 gap-4 sm:gap-6 h-fit">
                                     {Object.keys(recommendations).map(loc => (
                                         <button 
                                             key={loc}
                                             onClick={() => toggleLocation(loc)}
-                                            className={`group relative p-8 rounded-[3rem] border transition-all duration-700 text-left overflow-hidden ${formData.locations.includes(loc) ? 'border-[#10b981] bg-[#10b981] text-[#18181b] shadow-xl' : 'border-zinc-100 bg-zinc-50 hover:border-zinc-300'} `}
+                                            className={`group relative p-6 sm:p-8 rounded-[2rem] sm:rounded-[3rem] border transition-all duration-700 text-left overflow-hidden ${formData.locations.includes(loc) ? 'border-[#10b981] bg-[#10b981] text-[#18181b] shadow-xl' : 'border-zinc-100 bg-zinc-50 hover:border-zinc-300'} `}
                                         >
                                             <div className="relative z-10 flex flex-col justify-between h-32">
                                                 <div className={`w-10 h-10 rounded-full border flex items-center justify-center transition-all duration-700 ${formData.locations.includes(loc) ? 'bg-[#18181b] text-white border-[#18181b]' : 'border-zinc-200'}`}>
@@ -262,7 +269,7 @@ const CustomPackageBuilder = () => {
 
                                 {/* Floating/Sticky Map View */}
                                 <div className="lg:col-span-5">
-                                    <div className="sticky top-32 h-[500px] md:h-[650px] rounded-[3.5rem] overflow-hidden border border-zinc-100 shadow-2xl bg-zinc-50">
+                                    <div className="sticky top-32 h-[380px] sm:h-[500px] md:h-[650px] rounded-[2rem] sm:rounded-[3.5rem] overflow-hidden border border-zinc-100 shadow-2xl bg-zinc-50">
                                         <CustomPackageMap selectedLocations={formData.locations} />
                                     </div>
                                 </div>
@@ -313,7 +320,7 @@ const CustomPackageBuilder = () => {
                                         ))}
                                     </div>
                                     <div className="lg:col-span-5">
-                                        <div className="sticky top-32 h-[500px] md:h-[650px] rounded-[3.5rem] overflow-hidden border border-zinc-100 shadow-2xl bg-zinc-50">
+                                        <div className="sticky top-32 h-[380px] sm:h-[500px] md:h-[650px] rounded-[2rem] sm:rounded-[3.5rem] overflow-hidden border border-zinc-100 shadow-2xl bg-zinc-50">
                                             <CustomPackageMap selectedLocations={formData.locations} />
                                         </div>
                                     </div>

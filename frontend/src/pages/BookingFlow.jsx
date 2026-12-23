@@ -1,8 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Users, Car, Palmtree, UserCheck, CreditCard, ChevronRight, CalendarClock, ShieldCheck, X, CheckCircle2 } from 'lucide-react';
-import DemoNoticeBanner from '../components/DemoNoticeBanner';
-import { DEMO_GUIDES, DEMO_PRICING, getPackageById } from '../data/demoData';
+import { DEMO_PRICING, getGuidesByLanguage, getPackageById } from '../data/demoData';
 
 const STEPS = [
     { id: 1, title: 'Trip Details' },
@@ -11,27 +10,13 @@ const STEPS = [
     { id: 4, title: 'Review & Pay' }
 ];
 
-<<<<<<< Updated upstream
-const PRICING = {
-    accommodations: { standard: 0, luxury: 150, premium: 300 },
-    vehicles: { car: 30, tuktuk: 15, bus: 80 },
-    foods: { none: 0, local: 20, international: 50 }
-};
-=======
 const PRICING_DEFAULT = DEMO_PRICING;
->>>>>>> Stashed changes
 
 const BookingFlow = () => {
     const { packageId } = useParams();
     const navigate = useNavigate();
     const [pkg, setPkg] = useState(null);
-<<<<<<< Updated upstream
-
-    // Initial check
-    if (!authLoading && !user) return <Navigate to="/login" replace />;
-=======
     const [pricing] = useState(PRICING_DEFAULT);
->>>>>>> Stashed changes
 
     // Stepper State
     const [currentStep, setCurrentStep] = useState(1);
@@ -50,31 +35,13 @@ const BookingFlow = () => {
     const [guides, setGuides] = useState([]);
 
     useEffect(() => {
-<<<<<<< Updated upstream
-        const fetchPackage = async () => {
-            try {
-                const res = await fetch(`/api/packages/${packageId}`);
-                if (res.ok) {
-                    const data = await res.json();
-                    setPkg(data);
-                }
-            } catch (error) {
-                console.error("Error fetching package", error);
-            } finally {
-                setLoading(false);
-            }
-        };
-        fetchPackage();
-=======
         setPkg(getPackageById(packageId));
         setLoading(false);
->>>>>>> Stashed changes
     }, [packageId]);
 
     useEffect(() => {
         if (currentStep === 3) {
-            const matched = DEMO_GUIDES.filter((g) => g.languagesSpoken.includes(language));
-            setGuides(matched.length > 0 ? matched : DEMO_GUIDES);
+            setGuides(getGuidesByLanguage(language));
             setSelectedGuide(null);
         }
     }, [currentStep, language]);
@@ -83,46 +50,22 @@ const BookingFlow = () => {
     const handlePrev = () => { if (currentStep > 1) setCurrentStep(currentStep - 1); window.scrollTo(0, 0); };
 
     const handlePayment = async () => {
-<<<<<<< Updated upstream
-        try {
-            setIsProcessingPayment(true);
-            const user = auth.currentUser;
-            if (!user) {
-                alert("Please log in to continue booking.");
-                setIsProcessingPayment(false);
-                return;
-            }
-            const token = await user.getIdToken();
-            const payload = {
-                packageId: pkg.id,
-                packageName: pkg.title,
-                totalCalculated,
-                passengers,
-                startDate,
-                accommodation,
-                vehicle,
-                food,
-                language,
-                guideId: selectedGuide
-            };
-            const response = await fetch('/api/payment/create-checkout-session', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-                body: JSON.stringify(payload)
-            });
-            if (!response.ok) throw new Error('Payment initialization failed');
-            const data = await response.json();
-            if (data.url) {
-                sessionStorage.setItem('recentBookingPayload', JSON.stringify(payload));
-                window.location.href = data.url;
-            }
-        } catch (error) {
-            console.error(error);
-            alert("Payment could not be started.");
-=======
         setIsProcessingPayment(true);
+        const payload = {
+            packageId: pkg.id,
+            packageName: pkg.title,
+            passengers,
+            startDate,
+            days: pkg.days,
+            accommodation,
+            vehicle,
+            food,
+            language,
+            guideId: selectedGuide,
+            totalCalculated,
+        };
+        sessionStorage.setItem('recentBookingPayload', JSON.stringify(payload));
         setTimeout(() => {
->>>>>>> Stashed changes
             setIsProcessingPayment(false);
             navigate('/payment-success');
         }, 500);
@@ -141,9 +84,9 @@ const BookingFlow = () => {
 
     const basePrice = pkg.price;
     const days = pkg.days;
-    const additionalAccommodation = PRICING.accommodations[accommodation] * days;
-    const vehiclePrice = PRICING.vehicles[vehicle] * days;
-    const foodPrice = PRICING.foods[food] * days * passengers;
+    const additionalAccommodation = pricing.accommodations[accommodation] * days;
+    const vehiclePrice = pricing.vehicles[vehicle] * days;
+    const foodPrice = pricing.foods[food] * days * passengers;
     const totalCalculated = (basePrice * passengers) + additionalAccommodation + vehiclePrice + foodPrice;
 
     return (
@@ -163,14 +106,8 @@ const BookingFlow = () => {
                     <p className="text-zinc-400 text-lg font-light">{pkg.title} / {pkg.days} Days Exclusive</p>
                 </div>
 
-                <DemoNoticeBanner
-                    title="Interactive Booking Preview"
-                    message="Explore the booking configurator and live price breakdown below. No real charge or backend reservation is made in this demo."
-                    showLinks={false}
-                />
-
                 {/* --- STEPS --- (Simplified Editorial Style) */}
-                <div className="flex flex-wrap gap-8 md:gap-16 mb-24 animate-fade-up" style={{ animationDelay: '0.1s' }}>
+                <div className="flex flex-wrap gap-4 sm:gap-8 md:gap-16 mb-12 md:mb-24 animate-fade-up" style={{ animationDelay: '0.1s' }}>
                     {STEPS.map((step) => (
                         <div key={step.id} className="flex items-center gap-4 shrink-0">
                             <div className={`w-10 h-10 rounded-full border flex items-center justify-center text-[11px] font-bold transition-all duration-500 ${currentStep >= step.id ? 'bg-[#10b981] border-[#10b981] text-white' : 'bg-transparent border-zinc-100 text-zinc-300'}`}>
@@ -191,7 +128,7 @@ const BookingFlow = () => {
                         {/* STEP 1: TRIP DETAILS */}
                         {currentStep === 1 && (
                             <div className="space-y-12">
-                                <div className="p-10 md:p-16 rounded-[4rem] bg-zinc-50/50 border border-zinc-100 shadow-2xl shadow-black/5">
+                                <div className="p-6 sm:p-10 md:p-16 rounded-[2rem] sm:rounded-[4rem] bg-zinc-50/50 border border-zinc-100 shadow-2xl shadow-black/5">
                                     <h3 className="text-3xl font-medium tracking-tight mb-12">Travel Party</h3>
                                     <div className="flex flex-col md:flex-row items-center gap-12">
                                         <div className="flex items-center gap-8">
@@ -214,8 +151,8 @@ const BookingFlow = () => {
                                     </div>
                                 </div>
 
-                                <div className="p-10 md:p-16 rounded-[4rem] bg-zinc-50/50 border border-zinc-100 shadow-2xl shadow-black/5">
-                                    <h3 className="text-3xl font-medium tracking-tight mb-12 whitespace-nowrap">Timeline Selection</h3>
+                                <div className="p-6 sm:p-10 md:p-16 rounded-[2rem] sm:rounded-[4rem] bg-zinc-50/50 border border-zinc-100 shadow-2xl shadow-black/5">
+                                    <h3 className="text-2xl sm:text-3xl font-medium tracking-tight mb-8 sm:mb-12">Timeline Selection</h3>
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
                                         <div className="space-y-4">
                                             <label className="text-[10px] font-bold uppercase tracking-widest ml-4 text-zinc-400">Descent Start Date</label>
@@ -248,20 +185,20 @@ const BookingFlow = () => {
                         {/* STEP 2: TRAVEL OPTIONS */}
                         {currentStep === 2 && (
                             <div className="space-y-12">
-                                <div className="p-10 md:p-16 rounded-[4rem] bg-zinc-50/50 border border-zinc-100 shadow-2xl shadow-black/5">
+                                <div className="p-6 sm:p-10 md:p-16 rounded-[2rem] sm:rounded-[4rem] bg-zinc-50/50 border border-zinc-100 shadow-2xl shadow-black/5">
                                     <div className="flex items-center justify-between mb-12">
                                         <h3 className="text-3xl font-medium tracking-tight">Living Standards</h3>
                                         <Palmtree className="text-zinc-200" size={32} />
                                     </div>
                                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                                        {Object.keys(PRICING.accommodations).map((type) => (
+                                        {Object.keys(pricing.accommodations).map((type) => (
                                             <button 
                                                 key={type} 
                                                 onClick={() => setAccommodation(type)}
                                                 className={`p-10 rounded-[2.5rem] text-left transition-all duration-500 border-2 ${accommodation === type ? 'bg-white border-[#10b981] shadow-xl' : 'bg-transparent border-zinc-100 hover:border-zinc-200'}`}
                                             >
                                                 <h5 className="text-xl font-medium capitalize mb-2">{type}</h5>
-                                                <p className="text-[10px] font-bold uppercase tracking-widest text-zinc-400 mb-6">+${PRICING.accommodations[type]}/day</p>
+                                                <p className="text-[10px] font-bold uppercase tracking-widest text-zinc-400 mb-6">+${pricing.accommodations[type]}/day</p>
                                                 <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center ${accommodation === type ? 'border-[#10b981]' : 'border-zinc-200'}`}>
                                                     {accommodation === type && <div className="w-2.5 h-2.5 bg-[#10b981] rounded-full"></div>}
                                                 </div>
@@ -270,20 +207,20 @@ const BookingFlow = () => {
                                     </div>
                                 </div>
 
-                                <div className="p-10 md:p-16 rounded-[4rem] bg-zinc-50/50 border border-zinc-100 shadow-2xl shadow-black/5">
+                                <div className="p-6 sm:p-10 md:p-16 rounded-[2rem] sm:rounded-[4rem] bg-zinc-50/50 border border-zinc-100 shadow-2xl shadow-black/5">
                                     <div className="flex items-center justify-between mb-12">
                                         <h3 className="text-3xl font-medium tracking-tight">Movement Selection</h3>
                                         <Car className="text-zinc-200" size={32} />
                                     </div>
                                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                                        {Object.keys(PRICING.vehicles).map((type) => (
+                                        {Object.keys(pricing.vehicles).map((type) => (
                                             <button 
                                                 key={type} 
                                                 onClick={() => setVehicle(type)}
                                                 className={`p-10 rounded-[2.5rem] text-left transition-all duration-500 border-2 ${vehicle === type ? 'bg-white border-[#10b981] shadow-xl' : 'bg-transparent border-zinc-100 hover:border-zinc-200'}`}
                                             >
                                                 <h5 className="text-xl font-medium capitalize mb-2">{type}</h5>
-                                                <p className="text-[10px] font-bold uppercase tracking-widest text-zinc-400 mb-6">+${PRICING.vehicles[type]}/day</p>
+                                                <p className="text-[10px] font-bold uppercase tracking-widest text-zinc-400 mb-6">+${pricing.vehicles[type]}/day</p>
                                                 <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center ${vehicle === type ? 'border-[#10b981]' : 'border-zinc-200'}`}>
                                                     {vehicle === type && <div className="w-2.5 h-2.5 bg-[#10b981] rounded-full"></div>}
                                                 </div>
@@ -297,7 +234,7 @@ const BookingFlow = () => {
                         {/* STEP 3: GUIDE MATCHING */}
                         {currentStep === 3 && (
                             <div className="space-y-12">
-                                <div className="p-10 md:p-16 rounded-[4rem] bg-zinc-50/50 border border-zinc-100 shadow-2xl shadow-black/5">
+                                <div className="p-6 sm:p-10 md:p-16 rounded-[2rem] sm:rounded-[4rem] bg-zinc-50/50 border border-zinc-100 shadow-2xl shadow-black/5">
                                     <h3 className="text-3xl font-medium tracking-tight mb-12">Linguistics</h3>
                                     <div className="space-y-4">
                                         <label className="text-[10px] font-bold uppercase tracking-widest ml-4 text-zinc-400">Preferred Conversation</label>
@@ -315,7 +252,7 @@ const BookingFlow = () => {
                                     </div>
                                 </div>
 
-                                <div className="p-10 md:p-16 rounded-[4rem] bg-zinc-50/50 border border-zinc-100 shadow-2xl shadow-black/5">
+                                <div className="p-6 sm:p-10 md:p-16 rounded-[2rem] sm:rounded-[4rem] bg-zinc-50/50 border border-zinc-100 shadow-2xl shadow-black/5">
                                     <h3 className="text-3xl font-medium tracking-tight mb-12">Local Curators</h3>
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6 overflow-y-auto max-h-[500px] pr-4 custom-scrollbar">
                                         {guides.length === 0 ? (
@@ -348,7 +285,7 @@ const BookingFlow = () => {
 
                         {/* STEP 4: REVIEW */}
                         {currentStep === 4 && (
-                            <div className="p-10 md:p-16 rounded-[4rem] bg-zinc-50/50 border border-zinc-100 shadow-2xl shadow-black/5">
+                            <div className="p-6 sm:p-10 md:p-16 rounded-[2rem] sm:rounded-[4rem] bg-zinc-50/50 border border-zinc-100 shadow-2xl shadow-black/5">
                                 <h3 className="text-3xl font-medium tracking-tight mb-12">Declaration</h3>
                                 <div className="space-y-6">
                                     <div className="flex justify-between items-end pb-6 border-b border-zinc-100">
@@ -445,8 +382,8 @@ const BookingFlow = () => {
 
             {/* Guide Profile Modal */}
             {viewingGuide && (
-                <div className="fixed inset-0 z-[100] flex items-center justify-center p-6 bg-black/60 backdrop-blur-md animate-fade-in">
-                    <div className="bg-white rounded-[3rem] w-full max-w-lg overflow-hidden relative p-12">
+                <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 bg-black/60 backdrop-blur-md animate-fade-in">
+                    <div className="bg-white rounded-[2rem] sm:rounded-[3rem] w-full max-w-lg overflow-hidden relative p-6 sm:p-12">
                         <button onClick={() => setViewingGuide(null)} className="absolute top-8 right-8 text-black/20 hover:text-black transition-colors">
                             <X size={24} />
                         </button>

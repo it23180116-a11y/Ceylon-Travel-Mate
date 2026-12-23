@@ -1,47 +1,71 @@
 import { createContext, useContext, useState } from 'react';
+import {
+    getCurrentDemoUser,
+    setCurrentDemoUser,
+    loginDemoUser,
+    loginAsDemoRole,
+    registerDemoUser,
+    updateDemoUserProfile,
+} from '../data/demoData';
 
 const AuthContext = createContext();
 
 export const AuthProvider = ({ children }) => {
-    const [user, setUser] = useState(null);
-<<<<<<< Updated upstream
-    const [loading, setLoading] = useState(true);
-
-    useEffect(() => {
-        const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
-            if (firebaseUser) {
-                try {
-                    const token = await firebaseUser.getIdToken();
-                    const res = await axios.post('/api/auth/login', {}, {
-                        headers: { Authorization: `Bearer ${token}` }
-                    });
-                    setUser({
-                        ...firebaseUser,
-                        role: res.data.role,
-                        profile: res.data.profile
-                    });
-                } catch (error) {
-                    console.error("Error fetching user data:", error);
-                    setUser(null);
-                }
-            } else {
-                setUser(null);
-            }
-            setLoading(false);
-        });
-
-        return () => unsubscribe();
-    }, []);
-=======
+    const [user, setUserState] = useState(() => getCurrentDemoUser());
     const loading = false;
->>>>>>> Stashed changes
+
+    const setUser = (updater) => {
+        setUserState((prev) => {
+            const next = typeof updater === 'function' ? updater(prev) : updater;
+            setCurrentDemoUser(next);
+            return next;
+        });
+    };
+
+    const login = async (email, password) => {
+        const loggedInUser = loginDemoUser(email, password);
+        setUserState(loggedInUser);
+        return loggedInUser;
+    };
+
+    const loginAsDemo = (role = 'traveler') => {
+        const demoUser = loginAsDemoRole(role);
+        setUserState(demoUser);
+        return demoUser;
+    };
+
+    const register = async (formData) => {
+        const createdUser = registerDemoUser(formData);
+        setUserState(createdUser);
+        return createdUser;
+    };
+
+    const updateProfile = async (profileUpdates) => {
+        if (!user?.uid) return null;
+        const updated = updateDemoUserProfile(user.uid, profileUpdates);
+        if (updated) setUserState(updated);
+        return updated;
+    };
 
     const logout = async () => {
-        setUser(null);
+        setCurrentDemoUser(null);
+        setUserState(null);
     };
 
     return (
-        <AuthContext.Provider value={{ user, loading, logout, setUser, isDemoMode: true }}>
+        <AuthContext.Provider
+            value={{
+                user,
+                loading,
+                login,
+                loginAsDemo,
+                register,
+                updateProfile,
+                logout,
+                setUser,
+                isDemoMode: true,
+            }}
+        >
             {children}
         </AuthContext.Provider>
     );

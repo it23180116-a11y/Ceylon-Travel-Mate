@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Mail, Phone, Clock, MapPin, Send, Instagram, Twitter, Facebook, ArrowRight } from 'lucide-react';
 import sigiriya from '../assets/images/sigiriya.png';
 import ella from '../assets/images/ella.png';
@@ -6,8 +6,6 @@ import mirissa from '../assets/images/mirissa.png';
 import { saveDemoInquiry } from '../data/demoData';
 
 const Contact = () => {
-<<<<<<< Updated upstream
-=======
     const [formData, setFormData] = useState({ firstName: '', lastName: '', email: '', subject: '', message: '' });
     const [status, setStatus] = useState('idle'); // idle, loading, success, error
     const [resMsg, setResMsg] = useState('');
@@ -31,7 +29,6 @@ const Contact = () => {
         }
     };
 
->>>>>>> Stashed changes
     return (
         <div className="min-h-screen bg-white text-black font-sans selection:bg-zinc-800 selection:text-white pt-20">
 
@@ -41,7 +38,7 @@ const Contact = () => {
                     
                     {/* Left side: Contact Info */}
                     <div className="lg:w-5/12 animate-fade-up">
-                        <h1 className="text-6xl md:text-8xl font-medium tracking-tighter leading-none mb-20 text-black">
+                        <h1 className="text-4xl sm:text-6xl md:text-8xl font-medium tracking-tighter leading-none mb-10 md:mb-20 text-black">
                             Let's <br /> Connect
                         </h1>
 
@@ -77,7 +74,7 @@ const Contact = () => {
 
                     {/* Right side: Modern Form */}
                     <div className="lg:w-7/12 animate-fade-up" style={{ animationDelay: '0.2s' }}>
-                        <form className="grid grid-cols-1 md:grid-cols-2 gap-8 bg-zinc-50/50 p-10 md:p-16 rounded-[4rem] border border-zinc-100 shadow-2xl shadow-black/5">
+                        <form className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8 bg-zinc-50/50 p-6 sm:p-10 md:p-16 rounded-[2rem] sm:rounded-[4rem] border border-zinc-100 shadow-2xl shadow-black/5">
                             <div className="space-y-3">
                                 <label className="text-[10px] font-bold uppercase tracking-widest ml-4">First Name</label>
                                 <input 

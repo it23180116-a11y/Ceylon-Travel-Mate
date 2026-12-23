@@ -9,7 +9,9 @@ import UserDashboard from './pages/UserDashboard';
 import GuideDashboard from './pages/GuideDashboard';
 import PackageCatalog from './pages/PackageCatalog';
 import PackageDetails from './pages/PackageDetails';
+import CustomPackageBuilder from './pages/CustomPackageBuilder';
 import BookingFlow from './pages/BookingFlow';
+import CustomBookingFlow from './pages/CustomBookingFlow';
 import PaymentSuccess from './pages/PaymentSuccess';
 import Contact from './pages/Contact';
 import About from './pages/About';
@@ -25,6 +27,7 @@ function App() {
       <Navbar />
       <main className="flex-grow">
         <Routes>
+          <Route path="/payment-success/*" element={<PaymentSuccess />} />
           <Route path="/" element={<Home />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
@@ -33,8 +36,9 @@ function App() {
           <Route path="/guide-dashboard" element={<GuideDashboard />} />
           <Route path="/packagecatalog" element={<PackageCatalog />} />
           <Route path="/packagecatalog/:id" element={<PackageDetails />} />
+          <Route path="/custom-package" element={<CustomPackageBuilder />} />
           <Route path="/book/:packageId" element={<BookingFlow />} />
-          <Route path="/payment-success" element={<PaymentSuccess />} />
+          <Route path="/custom-booking/:inquiryId" element={<CustomBookingFlow />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="/about" element={<About />} />
         </Routes>

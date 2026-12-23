@@ -20,6 +20,10 @@ const PackageCatalog = () => {
     const filteredPackages = packages.filter(pkg => {
         const matchesSearch =
             (pkg.title || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+            (pkg.locations && pkg.locations.some(loc =>
+                (loc.name || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+                (loc.subLocations && loc.subLocations.some(sub => sub.toLowerCase().includes(searchQuery.toLowerCase())))
+            )) ||
             (pkg.places && pkg.places.some(place => place.toLowerCase().includes(searchQuery.toLowerCase()))) ||
             (pkg.description || '').toLowerCase().includes(searchQuery.toLowerCase());
 
@@ -38,13 +42,13 @@ const PackageCatalog = () => {
     });
 
     return (
-        <div className="min-h-screen bg-white text-black font-sans selection:bg-zinc-800 selection:text-white pt-24 pb-24">
-            <div className="max-w-8xl mx-auto px-6 md:px-12 pt-16">
+        <div className="min-h-screen bg-white text-black font-sans selection:bg-zinc-800 selection:text-white pt-20 md:pt-24 pb-20 md:pb-24">
+            <div className="max-w-8xl mx-auto px-4 sm:px-6 md:px-12 pt-8 md:pt-16">
 
                 {/* Hero Header Section */}
-                <div className="flex flex-col md:flex-row justify-between items-start gap-12 mb-20">
+                <div className="flex flex-col md:flex-row justify-between items-start gap-6 md:gap-12 mb-12 md:mb-20">
                     <div className="md:w-7/12">
-                        <h1 className="text-4xl md:text-6xl font-sans font-medium text-black leading-[1.1] mb-4 tracking-tight">
+                        <h1 className="text-4xl sm:text-5xl md:text-6xl font-sans font-medium text-black leading-[1.1] mb-2 md:mb-4 tracking-tight">
                             Travel <br />
                             <span className="relative">
                                 Packages
@@ -52,35 +56,52 @@ const PackageCatalog = () => {
                             </span>
                         </h1>
                     </div>
-                    <div className="md:w-5/12 flex justify-end">
-                        <p className="text-zinc-800 text-lg md:text-xl leading-relaxed font-light text-right md:pt-8">
+                    <div className="md:w-5/12 flex md:justify-end">
+                        <p className="text-zinc-800 text-base sm:text-lg md:text-xl leading-relaxed font-light text-left md:text-right md:pt-8">
                             Embark on an unforgettable journey through Sri Lanka. Where every experience is designed to inspire, relax, and awaken your sense of adventure.
                         </p>
                     </div>
                 </div>
 
                 {/* Filter Navigation Bar - Duration Based */}
-                <div className="flex justify-center mb-24">
-                    <div className="w-full bg-black rounded-full p-2 flex items-center shadow-2xl">
-                        {filters.map((filter) => (
-                            <button
-                                key={filter}
-                                onClick={() => setActiveFilter(filter)}
-                                className={`flex-1 py-4 px-6 rounded-full text-[10px] md:text-xs font-bold uppercase tracking-widest transition-all duration-300 ${activeFilter === filter ? 'bg-[#10b981] text-black shadow-lg' : 'text-white hover:text-white/80'}`}
-                            >
-                                {filter}
-                            </button>
-                        ))}
+                <div className="flex justify-center mb-12 md:mb-24">
+                    <div className="w-full bg-black rounded-2xl sm:rounded-full p-2 flex items-center shadow-2xl overflow-x-auto scrollbar-hide">
+                        <div className="flex items-center w-full min-w-max md:min-w-0">
+                            {filters.map((filter) => (
+                                <button
+                                    key={filter}
+                                    onClick={() => setActiveFilter(filter)}
+                                    className={`flex-1 py-3.5 sm:py-4 px-5 sm:px-6 rounded-full text-[10px] md:text-xs font-bold uppercase tracking-widest transition-all duration-300 whitespace-nowrap ${activeFilter === filter ? 'bg-[#10b981] text-black shadow-lg' : 'text-white hover:text-white/80'}`}
+                                >
+                                    {filter}
+                                </button>
+                            ))}
+                        </div>
                     </div>
                 </div>
 
                 {/* Sub-Header Section */}
-                <div className="flex flex-col md:flex-row justify-between items-center mb-20 gap-8">
-                    <h2 className="text-3xl md:text-3xl font-sans font-light text-black max-w-md">
+                <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-12 md:mb-20 gap-6 md:gap-8">
+                    <h2 className="text-2xl sm:text-3xl font-sans font-light text-black max-w-md">
                         Experience the thrill of Sri Lanka's wilderness.
                     </h2>
-                    <div className="text-[#10b981] font-bold text-xl uppercase tracking-widest hover:underline cursor-pointer">
-                        Find the best package
+                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 w-full md:w-auto">
+                        <div className="relative flex-1 sm:w-72">
+                            <Search size={16} className="absolute left-5 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none" />
+                            <input
+                                type="text"
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                                placeholder="Search destinations..."
+                                className="w-full pl-12 pr-5 py-3.5 rounded-full bg-zinc-50 border border-zinc-200 text-sm focus:outline-none focus:border-[#10b981] focus:bg-white transition-all"
+                            />
+                        </div>
+                        <Link
+                            to="/custom-package"
+                            className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-[#10b981] text-black text-[11px] font-bold uppercase tracking-widest hover:bg-[#059669] transition-colors shrink-0"
+                        >
+                            Custom Trip <ArrowRight size={14} />
+                        </Link>
                     </div>
                 </div>
 
@@ -92,7 +113,7 @@ const PackageCatalog = () => {
                 ) : (
                     <>
                         {/* Package Grid Section */}
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-12">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 md:gap-12">
                             {filteredPackages.length === 0 ? (
                                 <div className="col-span-full py-32 text-center rounded-3xl border border-dashed border-zinc-200">
                                     <h3 className="text-xl font-medium text-black mb-2">No expeditions found</h3>

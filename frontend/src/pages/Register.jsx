@@ -1,71 +1,69 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
-<<<<<<< Updated upstream
-import axios from 'axios';
-import { signInWithEmailAndPassword } from 'firebase/auth';
-import { auth } from '../lib/firebase';
-import { User, Mail, Lock, UserCheck, Sparkles, ArrowRight } from 'lucide-react';
-=======
 import { User, Mail, Lock, UserCheck, Sparkles, ArrowRight, ChevronDown } from 'lucide-react';
-import DemoNoticeBanner from '../components/DemoNoticeBanner';
->>>>>>> Stashed changes
+import { useAuth } from '../context/AuthContext';
 
 const schema = yup.object({
     name: yup.string().required('Name is required'),
     email: yup.string().email('Invalid email address').required('Email is required'),
     password: yup.string().min(6, 'Password must be at least 6 characters').required('Password is required'),
-    role: yup.string().oneOf(['traveler', 'guide', 'service_provider']).required('Role is required')
+    role: yup.string().oneOf(['traveler', 'guide']).required('Role is required')
 }).required();
 
 const Register = () => {
     const [serverError, setServerError] = useState('');
     const [loading, setLoading] = useState(false);
+    const navigate = useNavigate();
+    const { register: registerAccount } = useAuth();
 
     const { register, handleSubmit, formState: { errors } } = useForm({
         resolver: yupResolver(schema),
         defaultValues: { role: 'traveler' }
     });
 
-    const onSubmit = async () => {
+    const onSubmit = async (data) => {
         setLoading(true);
-        setServerError('Account registration is disabled in this public demo showcase. Explore our packages, custom trip builder, or contact form instead.');
-        setLoading(false);
+        setServerError('');
+        try {
+            const createdUser = await registerAccount(data);
+            navigate(createdUser.role === 'guide' ? '/guide-dashboard' : '/user-dashboard');
+        } catch (err) {
+            console.error(err);
+            setServerError(err.message || 'Registration failed. Check your data.');
+        } finally {
+            setLoading(false);
+        }
     };
 
     return (
-        <div className="min-h-screen bg-white text-black font-sans selection:bg-zinc-800 selection:text-white pt-32 pb-20 flex items-center justify-center px-6">
-            <div className="max-w-6xl w-full grid grid-cols-1 lg:grid-cols-2 gap-16 lg:gap-24 items-center">
-                
+        <div className="min-h-screen bg-white text-black font-sans selection:bg-zinc-800 selection:text-white pt-28 md:pt-32 pb-16 md:pb-20 flex items-center justify-center px-4 sm:px-6">
+            <div className="max-w-6xl w-full grid grid-cols-1 lg:grid-cols-2 gap-10 md:gap-16 lg:gap-24 items-center">
+
                 {/* --- Left Branding --- */}
                 <div className="animate-fade-up">
-                    <div className="inline-flex items-center gap-3 px-4 py-2 rounded-full bg-zinc-50 border border-zinc-100 text-[10px] font-bold uppercase tracking-widest text-[#10b981] mb-8">
+                    <div className="inline-flex items-center gap-3 px-4 py-2 rounded-full bg-zinc-50 border border-zinc-100 text-[10px] font-bold uppercase tracking-widest text-[#10b981] mb-6 md:mb-8">
                         <Sparkles size={12} /> Enrollment
                     </div>
-                    <h1 className="text-6xl md:text-8xl font-medium tracking-tighter leading-none mb-10 text-black">
+                    <h1 className="text-4xl sm:text-6xl md:text-8xl font-medium tracking-tighter leading-none mb-6 md:mb-10 text-black">
                         Begin Your <br />
                         <span className="italic underline decoration-zinc-100 underline-offset-8">Legacy</span>
                     </h1>
-                    <p className="text-zinc-500 text-xl font-light leading-relaxed max-w-sm italic">
+                    <p className="text-zinc-500 text-lg sm:text-xl font-light leading-relaxed max-w-sm italic">
                         "The world is a book, and those who do not travel read only one page."
                     </p>
                 </div>
 
                 {/* --- Right Form --- */}
                 <div className="animate-fade-up" style={{ animationDelay: '0.2s' }}>
-                    <DemoNoticeBanner
-                        title="Demo Mode"
-                        message="Account creation requires a live backend and is disabled in this public showcase."
-                        showLinks={false}
-                    />
-                    <form 
-                        onSubmit={handleSubmit(onSubmit)} 
-                        className="bg-zinc-50/50 p-10 md:p-16 rounded-[4rem] border border-zinc-100 shadow-2xl shadow-black/5 space-y-6"
+                    <form
+                        onSubmit={handleSubmit(onSubmit)}
+                        className="bg-zinc-50/50 p-6 sm:p-10 md:p-16 rounded-[2rem] sm:rounded-[4rem] border border-zinc-100 shadow-2xl shadow-black/5 space-y-6"
                     >
                         <h2 className="text-3xl font-medium tracking-tight mb-4">Create Account</h2>
-                        
+
                         {serverError && (
                             <div className="p-4 rounded-2xl bg-red-50 text-red-600 text-sm font-medium border border-red-100 italic">
                                 {serverError}
@@ -77,27 +75,28 @@ const Register = () => {
                                 <label className="text-[10px] font-bold uppercase tracking-widest ml-4 text-zinc-400">Identity</label>
                                 <div className="relative">
                                     <User className="absolute left-6 top-1/2 -translate-y-1/2 text-zinc-300" size={18} />
-                                    <input 
-                                        type="text" 
-                                        placeholder="Full Name" 
-                                        className="w-full bg-white border-none rounded-2xl py-4 pl-16 pr-8 text-black placeholder:text-zinc-400 focus:ring-2 focus:ring-[#10b981]/10 transition-all font-light" 
+                                    <input
+                                        type="text"
+                                        placeholder="Full Name"
+                                        className="w-full bg-white border-none rounded-2xl py-4 pl-16 pr-8 text-black placeholder:text-zinc-400 focus:ring-2 focus:ring-[#10b981]/10 transition-all font-light"
                                         {...register('name')}
                                     />
                                 </div>
+                                {errors.name && <p className="text-[10px] text-red-500 ml-4 font-bold uppercase tracking-widest">{errors.name.message}</p>}
                             </div>
 
                             <div className="space-y-3">
                                 <label className="text-[10px] font-bold uppercase tracking-widest ml-4 text-zinc-400">Account Role</label>
-                                <div className="relative">
-                                    <UserCheck className="absolute left-6 top-1/2 -translate-y-1/2 text-zinc-300" size={18} />
-                                    <select 
-                                        className="w-full bg-white border-none rounded-2xl py-4 pl-16 pr-8 text-black focus:ring-2 focus:ring-[#10b981]/10 transition-all font-light appearance-none cursor-pointer"
+                                <div className="relative group">
+                                    <UserCheck className="absolute left-6 top-1/2 -translate-y-1/2 text-zinc-300 group-focus-within:text-[#10b981] transition-colors" size={18} />
+                                    <select
+                                        className="w-full bg-white border border-transparent hover:border-zinc-200 shadow-[0_2px_10px_rgba(0,0,0,0.02)] rounded-2xl py-4 pl-16 pr-12 text-black focus:ring-4 focus:ring-[#10b981]/10 focus:border-[#10b981]/50 transition-all font-light appearance-none cursor-pointer outline-none"
                                         {...register('role')}
                                     >
                                         <option value="traveler">Traveler</option>
                                         <option value="guide">Guide</option>
-                                        <option value="service_provider">Partner</option>
                                     </select>
+                                    <ChevronDown className="absolute right-6 top-1/2 -translate-y-1/2 text-zinc-400 group-focus-within:text-[#10b981] transition-colors pointer-events-none" size={18} />
                                 </div>
                             </div>
                         </div>
@@ -106,31 +105,33 @@ const Register = () => {
                             <label className="text-[10px] font-bold uppercase tracking-widest ml-4 text-zinc-400">Email Address</label>
                             <div className="relative">
                                 <Mail className="absolute left-6 top-1/2 -translate-y-1/2 text-zinc-300" size={18} />
-                                <input 
-                                    type="email" 
-                                    placeholder="name@example.com" 
-                                    className="w-full bg-white border-none rounded-2xl py-4 pl-16 pr-8 text-black placeholder:text-zinc-400 focus:ring-2 focus:ring-[#10b981]/10 transition-all font-light" 
+                                <input
+                                    type="email"
+                                    placeholder="name@example.com"
+                                    className="w-full bg-white border-none rounded-2xl py-4 pl-16 pr-8 text-black placeholder:text-zinc-400 focus:ring-2 focus:ring-[#10b981]/10 transition-all font-light"
                                     {...register('email')}
                                 />
                             </div>
+                            {errors.email && <p className="text-[10px] text-red-500 ml-4 font-bold uppercase tracking-widest">{errors.email.message}</p>}
                         </div>
 
                         <div className="space-y-3">
                             <label className="text-[10px] font-bold uppercase tracking-widest ml-4 text-zinc-400">Passphrase</label>
                             <div className="relative">
                                 <Lock className="absolute left-6 top-1/2 -translate-y-1/2 text-zinc-300" size={18} />
-                                <input 
-                                    type="password" 
-                                    placeholder="••••••••" 
-                                    className="w-full bg-white border-none rounded-2xl py-4 pl-16 pr-8 text-black placeholder:text-zinc-400 focus:ring-2 focus:ring-[#10b981]/10 transition-all font-light" 
+                                <input
+                                    type="password"
+                                    placeholder="••••••••"
+                                    className="w-full bg-white border-none rounded-2xl py-4 pl-16 pr-8 text-black placeholder:text-zinc-400 focus:ring-2 focus:ring-[#10b981]/10 transition-all font-light"
                                     {...register('password')}
                                 />
                             </div>
+                            {errors.password && <p className="text-[10px] text-red-500 ml-4 font-bold uppercase tracking-widest">{errors.password.message}</p>}
                         </div>
 
                         <div className="pt-6">
-                            <button 
-                                type="submit" 
+                            <button
+                                type="submit"
                                 disabled={loading}
                                 className="w-full bg-[#10b981] hover:bg-[#0d9488] text-white font-bold py-6 rounded-3xl flex items-center justify-center gap-4 transition-all duration-500 shadow-xl shadow-[#10b981]/10 group disabled:opacity-50"
                             >

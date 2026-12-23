@@ -2,14 +2,13 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import {
-    MapPin, Calendar, Clock, CheckCircle2, Star, ArrowLeft, ChevronLeft, ChevronRight,
-    Navigation, Flag, Compass, DollarSign, Users, Share2, Heart, Camera, ArrowRight,
-    Phone, Mail, Info, ShieldCheck, Globe, X, User, LogIn, Sparkles
+    MapPin, Calendar, Clock, CheckCircle2, Star, ArrowLeft,
+    Navigation, Compass, ArrowRight,
+    Phone, Info, ShieldCheck, Globe, X, User, LogIn, Sparkles
 } from 'lucide-react';
 import {
     GoogleMap, useJsApiLoader, Marker, DirectionsRenderer
 } from '@react-google-maps/api';
-
 import { getPackageById } from '../data/demoData';
 
 const MAPS_API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
@@ -71,14 +70,14 @@ function getPlaceCoords(placeName) {
     return null;
 }
 
-function buildItinerary(places, days) {
-    if (!places || places.length === 0 || !days) return [];
+function buildItinerary(locations, days) {
+    if (!locations || locations.length === 0 || !days) return [];
     const itinerary = [];
-    const perDay = Math.ceil(places.length / days);
+    const perDay = Math.ceil(locations.length / days);
     for (let d = 0; d < days; d++) {
-        const dayPlaces = places.slice(d * perDay, (d + 1) * perDay);
-        if (dayPlaces.length > 0) {
-            itinerary.push({ day: d + 1, places: dayPlaces });
+        const dayLocations = locations.slice(d * perDay, (d + 1) * perDay);
+        if (dayLocations.length > 0) {
+            itinerary.push({ day: d + 1, locations: dayLocations });
         }
     }
     return itinerary;
@@ -127,10 +126,6 @@ function makeDotSvg() {
     return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
 }
 
-<<<<<<< Updated upstream
-function DestinationMap({ places, simple = false }) {
-    const { isLoaded } = useJsApiLoader({
-=======
 function RouteMapFallback({ locations = [] }) {
     return (
         <div className="w-full h-full bg-gradient-to-br from-[#0a2e2e] via-[#123f3f] to-[#0a1f1f] text-white flex flex-col justify-between p-10 md:p-14">
@@ -193,7 +188,6 @@ function DestinationMap({ locations, simple = false }) {
 
 function GoogleDestinationMap({ locations, simple = false }) {
     const { isLoaded, loadError } = useJsApiLoader({
->>>>>>> Stashed changes
         googleMapsApiKey: MAPS_API_KEY,
         libraries: LIBRARIES,
     });
@@ -207,12 +201,13 @@ function GoogleDestinationMap({ locations, simple = false }) {
     }, []);
 
     useEffect(() => {
-        if (!places || places.length === 0 || !isLoaded) return;
+        if (!locations || locations.length === 0 || !isLoaded) return;
 
         const resolveCoords = async () => {
             const resolved = [];
-            for (let i = 0; i < places.length; i++) {
-                const place = places[i];
+            for (let i = 0; i < locations.length; i++) {
+                const loc = locations[i];
+                const place = typeof loc === 'string' ? loc : loc.name;
                 const local = getPlaceCoords(place);
                 if (local) {
                     resolved.push({ place, index: i, lat: local.lat, lng: local.lng });
@@ -225,8 +220,8 @@ function GoogleDestinationMap({ locations, simple = false }) {
                     );
                     const data = await resp.json();
                     if (data.status === 'OK' && data.results.length > 0) {
-                        const loc = data.results[0].geometry.location;
-                        resolved.push({ place, index: i, lat: loc.lat, lng: loc.lng });
+                        const geoLoc = data.results[0].geometry.location;
+                        resolved.push({ place, index: i, lat: geoLoc.lat, lng: geoLoc.lng });
                     }
                 } catch (err) {
                     console.warn('Geocode failed for', place, err);
@@ -267,7 +262,7 @@ function GoogleDestinationMap({ locations, simple = false }) {
         };
 
         resolveCoords();
-    }, [places, isLoaded]);
+    }, [locations, isLoaded]);
 
     if (loadError) {
         return <RouteMapFallback locations={locations} />;
@@ -346,7 +341,7 @@ const PackageDetails = () => {
         window.scrollTo(0, 0);
     }, [id]);
 
-    const itinerary = pkg ? buildItinerary(pkg.places, pkg.days) : [];
+    const itinerary = pkg ? buildItinerary(pkg.locations, pkg.days) : [];
 
     const handleBookingClick = () => {
         if (!user) {
@@ -378,66 +373,114 @@ const PackageDetails = () => {
     return (
         <div className="bg-white text-black font-sans selection:bg-black selection:text-white">
 
-            {/* --- HERO SECTION --- (Home.jsx Theme) */}
-            <section className="relative w-full h-[90vh] md:h-screen flex items-center overflow-hidden">
-                <div
-                    className="absolute inset-0 z-0 bg-cover bg-center bg-no-repeat transform scale-105 animate-slow-zoom"
-                    style={{ backgroundImage: `url(${pkg.images?.[0]})` }}
-                ></div>
-                <div className="absolute inset-0 z-0 bg-gradient-to-b from-black/40 via-transparent to-black/70"></div>
+            {/* --- NEW EDITORIAL HERO SECTION --- */}
+            <section className="relative w-full pt-28 pb-14 md:pt-48 md:pb-32 overflow-hidden ">
+                <div className="max-w-8xl mx-auto px-4 sm:px-6 md:px-12 relative z-10">
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 md:gap-24 items-center">
 
-                <div className="relative z-10 w-full max-w-8xl mx-auto px-6 md:px-12 flex flex-col justify-end h-full pb-24">
-                    <div className="max-w-4xl">
-
-                        <h1 className="text-5xl md:text-8xl font-medium text-white leading-[1.05] mb-10 animate-fade-in-right tracking-tighter">
-                            {pkg.title}
-                        </h1>
-
-                        <div className="flex flex-wrap gap-12 text-[11px] uppercase tracking-[0.3em] font-bold text-white/80 animate-fade-in-right" style={{ animationDelay: '0.2s' }}>
-                            <div className="flex flex-col gap-2">
-                                <span className="text-white/40 text-[9px] tracking-widest uppercase">Managed Season</span>
-                                <span className="flex items-center gap-2 text-white">Summer '26 Edition</span>
+                        {/* Left: Detailed Typography */}
+                        <div className="flex flex-col space-y-8 md:space-y-10 animate-fade-in-right">
+                            <div className="space-y-4 md:space-y-6">
+                                <div className="flex items-center gap-4">
+                                    <span className="w-12 h-[1px] bg-zinc-200"></span>
+                                    <span className="text-[10px] font-bold uppercase tracking-[0.4em] text-zinc-400">Expedition Dossier</span>
+                                </div>
+                                <h1 className="text-4xl sm:text-5xl md:text-8xl font-medium text-black leading-[0.98] tracking-tighter">
+                                    {pkg.title}
+                                </h1>
                             </div>
-                            <div className="flex flex-col gap-2">
-                                <span className="text-white/40 text-[9px] tracking-widest uppercase">Duration</span>
-                                <span className="flex items-center gap-2 text-white"><Clock size={14} className="text-luxury-yellow" /> {pkg.days} Days</span>
+
+                            <div className="flex flex-wrap gap-6 sm:gap-10 md:gap-16">
+                                <div className="space-y-2">
+                                    <p className="text-[9px] font-bold uppercase tracking-widest text-zinc-300">Managed Season</p>
+                                    <p className="text-sm font-medium tracking-tight">Summer '26 Edition</p>
+                                </div>
+                                <div className="space-y-2">
+                                    <p className="text-[9px] font-bold uppercase tracking-widest text-zinc-300">Duration</p>
+                                    <p className="flex items-center gap-2 text-sm font-medium tracking-tight"><Clock size={14} className="text-black" /> {pkg.days} Days</p>
+                                </div>
+                                <div className="space-y-2">
+                                    <p className="text-[9px] font-bold uppercase tracking-widest text-zinc-300">Expert Rating</p>
+                                    <p className="flex items-center gap-2 text-sm font-medium tracking-tight"><Star size={14} className="text-black fill-black" /> 4.9 Score</p>
+                                </div>
                             </div>
-                            <div className="flex flex-col gap-2">
-                                <span className="text-white/40 text-[9px] tracking-widest uppercase">Authenticity</span>
-                                <span className="flex items-center gap-2 text-white"><Star size={14} className="text-luxury-yellow fill-luxury-yellow" /> 4.9 Score</span>
+
+                            <div className="pt-4">
+                                <button
+                                    onClick={handleBookingClick}
+                                    className="inline-flex items-center gap-6 group"
+                                >
+                                    <div className="px-10 py-5 bg-black text-white font-bold rounded-full text-[10px] uppercase tracking-widest hover:bg-zinc-800 transition-all shadow-xl shadow-black/10">
+                                        Reserve Experience
+                                    </div>
+                                    <div className="w-12 h-12 rounded-full border border-black/10 flex items-center justify-center group-hover:bg-zinc-50 transition-all">
+                                        <ArrowRight size={18} className="group-hover:translate-x-1 transition-transform" />
+                                    </div>
+                                </button>
                             </div>
                         </div>
+
+                        {/* Right: Framed Gallery Archive */}
+                        <div className="relative group animate-fade-up">
+                            {/* Decorative Background Accent */}
+                            <div className="absolute -inset-4 bg-zinc-100/50 rounded-[4rem] -rotate-2 scale-95 group-hover:rotate-0 group-hover:scale-100 transition-all duration-1000 -z-10"></div>
+
+                            <div className="relative aspect-[4/5] md:aspect-[3/4] rounded-[2rem] sm:rounded-[3.5rem] overflow-hidden bg-zinc-200 shadow-2xl shadow-black/5 ring-4 sm:ring-8 ring-white">
+                                <img
+                                    src={pkg.images?.[0]}
+                                    alt={pkg.title}
+                                    className="w-full h-full object-cover transform hover:scale-105 transition-transform duration-[3s]"
+                                />
+                                <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent"></div>
+
+                                {/* Floating Badge */}
+                                <div className="absolute top-4 right-4 sm:top-8 sm:right-8 bg-white/90 backdrop-blur-md px-4 py-2 sm:px-6 sm:py-3 rounded-xl sm:rounded-2xl shadow-xl flex items-center gap-2 sm:gap-3 border border-white/20">
+                                    <div className="w-2 h-2 rounded-full bg-[#10b981] animate-pulse"></div>
+                                    <span className="text-[10px] font-bold uppercase tracking-widest">Verified Collection</span>
+                                </div>
+                            </div>
+
+                            {/* Overlapping Secondary Detail */}
+                            <div className="absolute -bottom-10 -left-10 w-48 h-48 rounded-3xl bg-white p-2 shadow-2xl hidden md:block transform -rotate-6 hover:rotate-0 transition-transform duration-700 ring-4 ring-white/50 overflow-hidden">
+                                <img
+                                    src={pkg.images?.[1] || pkg.images?.[0]}
+                                    alt="Detail"
+                                    className="w-full h-full object-cover rounded-2xl grayscale hover:grayscale-0 transition-all duration-500"
+                                />
+                            </div>
+                        </div>
+
                     </div>
                 </div>
 
-                {/* Corner Label - Catalog style */}
-                <div className="absolute top-32 right-12 hidden lg:flex flex-col items-end gap-2 text-white/40 animate-fade-in-right">
-                    <span className="text-[10px] font-bold uppercase tracking-[0.3em] text-white/60">Reference ID</span>
-                    <span className="text-sm font-medium text-white/30 tracking-tight">#{id?.slice(-8).toUpperCase()}</span>
+                {/* Vertical Cataloging ID */}
+                <div className="absolute top-1/2 -right-12 -translate-y-1/2 rotate-90 hidden xl:flex items-center gap-6">
+                    <span className="text-[10px] font-bold uppercase tracking-[0.5em] text-zinc-200">Protocol #{id?.slice(-8).toUpperCase()}</span>
+                    <span className="w-24 h-[1px] bg-zinc-100"></span>
                 </div>
             </section>
 
             {/* --- CORE DETAILS SECTION --- (Catalog Layout Concept) */}
-            <div className="max-w-8xl mx-auto px-6 md:px-12 py-32">
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-20">
+            <div className="max-w-8xl mx-auto px-4 sm:px-6 md:px-12 py-16 md:py-32">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-20">
 
                     {/* Left: Overview & Content */}
                     <div className="lg:col-span-8">
-                        <div className="mb-24">
-                            <div className="flex items-center gap-3 mb-12">
+                        <div className="mb-16 md:mb-24">
+                            <div className="flex items-center gap-3 mb-8 md:mb-12">
                                 <span className="px-4 py-1.5 rounded-full bg-zinc-50 border border-zinc-100 text-[10px] font-bold uppercase tracking-widest text-[#10b981]">
                                     Signature Choice
                                 </span>
                                 <span className="h-[1px] w-12 bg-zinc-200"></span>
                             </div>
-                            <h2 className="text-4xl md:text-6xl font-medium leading-[1.1] tracking-tighter text-black mb-12">
+                            <h2 className="text-3xl sm:text-4xl md:text-6xl font-medium leading-[1.1] tracking-tighter text-black mb-8 md:mb-12">
                                 {pkg.description ? pkg.description.split('.')[0] + '.' : "A curated journey through the soul of Sri Lanka."}
                             </h2>
-                            <p className="text-zinc-500 text-xl md:text-2xl leading-relaxed font-light mb-16 max-w-3xl">
+                            <p className="text-zinc-500 text-lg sm:text-xl md:text-2xl leading-relaxed font-light mb-12 md:mb-16 max-w-3xl">
                                 {pkg.description || "Step into a land where ancient heritage meets stunning landscapes. Our managed curations ensure your journey is as authentic as it is seamless."}
                             </p>
 
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-16 py-16 border-y border-zinc-100">
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-10 md:gap-16 py-10 md:py-16 border-y border-zinc-100">
                                 <div className="space-y-6">
                                     <div className="w-12 h-12 rounded-2xl bg-[#0a2e2e]/5 flex items-center justify-center text-[#0a2e2e]">
                                         <ShieldCheck size={24} />
@@ -456,8 +499,8 @@ const PackageDetails = () => {
                         </div>
 
                         {/* Tabs & Tab Content (Upgraded Theme) */}
-                        <div className="mb-24">
-                            <div className="inline-flex flex-wrap gap-2 p-1.5 bg-zinc-50 rounded-2xl border border-zinc-100 mb-20">
+                        <div className="mb-16 md:mb-24">
+                            <div className="flex sm:inline-flex flex-nowrap overflow-x-auto scrollbar-hide gap-2 p-1.5 bg-zinc-50 rounded-2xl border border-zinc-100 mb-12 md:mb-20">
                                 {[
                                     { id: 'overview', label: 'Overview', icon: Info, index: '01' },
                                     { id: 'itinerary', label: 'Itinerary', icon: Calendar, index: '02' },
@@ -469,7 +512,7 @@ const PackageDetails = () => {
                                         <button
                                             key={tab.id}
                                             onClick={() => setActiveTab(tab.id)}
-                                            className={`flex items-center gap-4 py-3.5 px-8 rounded-xl text-[10px] font-bold uppercase tracking-[0.2em] transition-all duration-500 relative ${isActive ? 'bg-black text-white shadow-xl shadow-black/10' : 'text-zinc-400 hover:text-black hover:bg-white'}`}
+                                            className={`flex items-center gap-3 sm:gap-4 py-3 sm:py-3.5 px-4 sm:px-8 rounded-xl text-[10px] font-bold uppercase tracking-[0.2em] transition-all duration-500 relative whitespace-nowrap shrink-0 ${isActive ? 'bg-black text-white shadow-xl shadow-black/10' : 'text-zinc-400 hover:text-black hover:bg-white'}`}
                                         >
                                             <div className="flex flex-col items-start">
                                                 <span className={`text-[8px] mb-0.5 tracking-widest ${isActive ? 'text-white/40' : 'text-zinc-300'}`}>
@@ -489,35 +532,58 @@ const PackageDetails = () => {
                                 {activeTab === 'overview' && (
                                     <div className="animate-fade-up">
                                         <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
-                                            <div className="rounded-[2.5rem] overflow-hidden aspect-video bg-zinc-50 border border-zinc-100 relative group">
-                                                <img src={pkg.images?.[1] || pkg.images?.[0]} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-[2s]" alt="Detail 1" />
-                                                <div className="absolute inset-0 bg-black/10 opacity-0 group-hover:opacity-100 transition-opacity"></div>
-                                            </div>
-                                            <div className="rounded-[2.5rem] overflow-hidden aspect-video bg-zinc-50 border border-zinc-100 relative group">
-                                                <img src={pkg.images?.[2] || pkg.images?.[0]} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-[2s]" alt="Detail 2" />
-                                                <div className="absolute inset-0 bg-black/10 opacity-0 group-hover:opacity-100 transition-opacity"></div>
-                                            </div>
+                                            {pkg.images && pkg.images.length > 1 ? (
+                                                pkg.images.slice(1).map((img, idx) => (
+                                                    <div key={idx} className="rounded-[2.5rem] overflow-hidden aspect-video bg-zinc-50 border border-zinc-100 relative group">
+                                                        <img src={img} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-[2s]" alt={`Detail ${idx + 1}`} />
+                                                        <div className="absolute inset-0 bg-black/10 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                                                    </div>
+                                                ))
+                                            ) : (
+                                                <div className="col-span-full py-20 text-center rounded-[2.5rem] border-2 border-dashed border-zinc-100">
+                                                    <Sparkles size={48} className="mx-auto text-zinc-100 mb-6" />
+                                                    <p className="text-zinc-400 font-light text-xl">More visual vistas coming soon.</p>
+                                                </div>
+                                            )}
                                         </div>
                                     </div>
                                 )}
 
                                 {activeTab === 'itinerary' && (
                                     <div className="animate-fade-up">
-                                        <div className="space-y-20 border-l border-zinc-100 ml-6 md:ml-12 pl-12 md:pl-20 py-10">
+                                        <div className="space-y-12 md:space-y-20 border-l border-zinc-100 ml-3 md:ml-36 pl-6 sm:pl-10 md:pl-20 py-4 md:py-10">
                                             {itinerary.map((item, idx) => (
                                                 <div key={idx} className="relative group">
-                                                    <div className="absolute -left-[140px] md:-left-[180px] top-0 flex flex-col items-end w-24 md:w-32">
-                                                        <span className="text-[9px] font-bold text-zinc-300 uppercase tracking-widest mb-1">Phase</span>
-                                                        <span className={`text-4xl md:text-6xl font-medium transition-colors duration-500 ${idx === 0 ? 'text-black' : 'text-zinc-200 group-hover:text-black'}`}>0{item.day}</span>
+                                                    <div className="flex items-baseline gap-2 mb-3 md:hidden">
+                                                        <span className="text-[9px] font-bold text-zinc-400 uppercase tracking-widest">Phase</span>
+                                                        <span className={`text-3xl font-medium ${idx === 0 ? 'text-black' : 'text-zinc-300'}`}>0{item.day}</span>
                                                     </div>
-                                                    <div className={`absolute -left-[54.5px] md:-left-[86.5px] top-2 md:top-4 w-3 h-3 rounded-full transition-all duration-500 ${idx === 0 ? 'bg-black scale-125' : 'bg-zinc-200 group-hover:bg-black group-hover:scale-110'}`}></div>
+                                                    <div className="hidden md:flex absolute -left-[180px] top-0 flex-col items-end w-32">
+                                                        <span className="text-[9px] font-bold text-zinc-300 uppercase tracking-widest mb-1">Phase</span>
+                                                        <span className={`text-6xl font-medium transition-colors duration-500 ${idx === 0 ? 'text-black' : 'text-zinc-200 group-hover:text-black'}`}>0{item.day}</span>
+                                                    </div>
+                                                    <div className={`absolute -left-[30.5px] sm:-left-[46.5px] md:-left-[86.5px] top-2 md:top-4 w-3 h-3 rounded-full transition-all duration-500 ${idx === 0 ? 'bg-black scale-125' : 'bg-zinc-200 group-hover:bg-black group-hover:scale-110'}`}></div>
 
-                                                    <h4 className="text-2xl md:text-3xl font-medium text-black mb-6 tracking-tight">
-                                                        {item.places.join(' — ')}
-                                                    </h4>
-                                                    <p className="text-zinc-500 text-lg font-light leading-relaxed max-w-2xl">
-                                                        Expedition focuses on the cultural and natural significance of {item.places[0]}, with curated visits to key heritage sites managed by our local hosts.
-                                                    </p>
+                                                    <div className="space-y-6">
+                                                        {item.locations.map((loc, lIdx) => (
+                                                            <div key={lIdx} className="space-y-4">
+                                                                <h4 className="text-2xl md:text-3xl font-medium text-black tracking-tight flex items-center gap-3">
+                                                                    <MapPin size={24} className="text-red-500 shrink-0" />
+                                                                    {loc.name}
+                                                                </h4>
+                                                                <div className="flex flex-wrap gap-2">
+                                                                    {loc.subLocations?.map((sub, sIdx) => (
+                                                                        <span key={sIdx} className="px-3 py-1 bg-zinc-50 border border-zinc-100 rounded-full text-[10px] font-black uppercase tracking-widest text-[#10b981]">
+                                                                            {sub}
+                                                                        </span>
+                                                                    ))}
+                                                                </div>
+                                                                <p className="text-zinc-500 text-lg font-light leading-relaxed max-w-2xl">
+                                                                    Explore the best of {loc.name} with visits to {loc.subLocations?.join(', ')}. Curated for the perfect blend of relaxation and adventure.
+                                                                </p>
+                                                            </div>
+                                                        ))}
+                                                    </div>
                                                 </div>
                                             ))}
                                         </div>
@@ -525,13 +591,13 @@ const PackageDetails = () => {
                                 )}
 
                                 {activeTab === 'map' && (
-                                    <div className="animate-fade-up h-[650px] rounded-[3rem] overflow-hidden border border-zinc-100 shadow-2xl relative">
-                                        <div className="absolute top-8 left-8 z-10">
-                                            <div className="bg-black text-white px-6 py-2 rounded-full text-[10px] font-bold uppercase tracking-widest shadow-xl">
+                                    <div className="animate-fade-up h-[420px] sm:h-[520px] md:h-[650px] rounded-[2rem] md:rounded-[3rem] overflow-hidden border border-zinc-100 shadow-2xl relative">
+                                        <div className="absolute top-4 left-4 sm:top-8 sm:left-8 z-10">
+                                            <div className="bg-black text-white px-4 sm:px-6 py-2 rounded-full text-[9px] sm:text-[10px] font-bold uppercase tracking-widest shadow-xl">
                                                 Interactive Route Map
                                             </div>
                                         </div>
-                                        <DestinationMap places={pkg.places} />
+                                        <DestinationMap locations={pkg.locations} />
                                     </div>
                                 )}
                             </div>
@@ -541,7 +607,7 @@ const PackageDetails = () => {
 
                     {/* Right: Booking Sidebar (Hybrid Theme) */}
                     <div className="lg:col-span-4 lg:sticky lg:top-32 h-fit">
-                        <div className="bg-[#0a0a0a] text-white rounded-[3rem] p-12 md:p-14 flex flex-col shadow-2xl relative overflow-hidden">
+                        <div className="bg-[#0a0a0a] text-white rounded-[2rem] sm:rounded-[3rem] p-7 sm:p-10 md:p-14 flex flex-col shadow-2xl relative overflow-hidden">
                             <div className="absolute top-0 right-0 p-8">
                                 <div className="w-2 h-2 rounded-full bg-luxury-yellow animate-pulse"></div>
                             </div>
@@ -615,18 +681,18 @@ const PackageDetails = () => {
 
             {/* --- EDITORIAL AUTH MODAL --- */}
             {showAuthModal && (
-                <div className="fixed inset-0 z-[200] flex items-center justify-center p-6 bg-black/60 backdrop-blur-md animate-fade-in">
-                    <div className="bg-white rounded-[4rem] w-full max-w-2xl relative p-12 md:p-20 shadow-2xl overflow-hidden group">
+                <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 sm:p-6 bg-black/60 backdrop-blur-md animate-fade-in">
+                    <div className="bg-white rounded-[2rem] sm:rounded-[4rem] w-full max-w-2xl relative p-7 sm:p-12 md:p-20 shadow-2xl overflow-hidden group">
                         {/* Background Decoration */}
                         <div className="absolute top-0 right-0 p-12 text-zinc-50 pointer-events-none group-hover:rotate-12 transition-transform duration-[2s]">
                             <Sparkles size={160} />
                         </div>
 
-                        <button 
+                        <button
                             onClick={() => setShowAuthModal(false)}
-                            className="absolute top-12 right-12 text-zinc-300 hover:text-black transition-colors"
+                            className="absolute top-6 right-6 sm:top-12 sm:right-12 text-zinc-300 hover:text-black transition-colors"
                         >
-                            <X size={32} />
+                            <X size={28} />
                         </button>
 
                         <div className="relative z-10 text-center">
@@ -637,44 +703,29 @@ const PackageDetails = () => {
                             </div>
 
                             <h2 className="text-4xl md:text-5xl font-medium tracking-tighter leading-none mb-8">
-                                Public Demo <br />
-                                <span className="italic underline decoration-zinc-100 underline-offset-8">Showcase</span>
+                                Authentication <br />
+                                <span className="italic underline decoration-zinc-100 underline-offset-8">Required</span>
                             </h2>
                             <p className="text-zinc-500 font-light text-xl leading-relaxed mb-16 italic">
-                                Live checkout and account sign-in are disabled in this standalone demo. Reach out to our team or design a custom Sri Lankan itinerary to preview the full experience.
+                                To confirm your space on this managed expedition, we require you to verify your nomadic identity.
                             </p>
 
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-<<<<<<< Updated upstream
-                                <Link 
-                                    to="/login"
-=======
                                 <Link
-                                    to="/custom-package"
->>>>>>> Stashed changes
+                                    to="/login"
                                     className="px-8 py-5 bg-black text-white font-bold rounded-3xl text-[10px] uppercase tracking-widest hover:bg-zinc-800 flex items-center justify-center gap-3 transition-all"
                                 >
-                                    <Sparkles size={16} /> Build Custom Trip
+                                    <LogIn size={16} /> Resume Access
                                 </Link>
-<<<<<<< Updated upstream
-                                <Link 
-                                    to="/register"
-=======
                                 <Link
-                                    to="/contact"
->>>>>>> Stashed changes
+                                    to="/register"
                                     className="px-8 py-5 bg-zinc-50 border border-zinc-100 text-[10px] font-bold uppercase tracking-widest rounded-3xl hover:bg-white flex items-center justify-center gap-3 transition-all"
                                 >
-                                    <Mail size={16} /> Send Inquiry
+                                    <User size={16} /> Create Identity
                                 </Link>
                             </div>
-<<<<<<< Updated upstream
-                            
-                            <p className="mt-12 text-[9px] font-bold uppercase tracking-[0.4em] text-zinc-300">Verified Managed Protocol</p>
-=======
 
-                            <p className="mt-12 text-[9px] font-bold uppercase tracking-[0.4em] text-zinc-300">Standalone Commercial Demo</p>
->>>>>>> Stashed changes
+                            <p className="mt-12 text-[9px] font-bold uppercase tracking-[0.4em] text-zinc-300">Verified Managed Protocol</p>
                         </div>
                     </div>
                 </div>

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useLocation } from 'react-router-dom';
-import { Palmtree, Menu, X, User, ChevronDown, LayoutDashboard, LogOut } from 'lucide-react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Palmtree, Menu, X, User, LayoutDashboard, LogOut } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 const NavLink = ({ to, children, onClick, darkText }) => (
@@ -19,6 +19,7 @@ const Navbar = () => {
     const [isScrolled, setIsScrolled] = useState(false);
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const location = useLocation();
+    const navigate = useNavigate();
 
     useEffect(() => {
         const handleScroll = () => {
@@ -30,9 +31,30 @@ const Navbar = () => {
 
     const closeMenu = () => setIsMenuOpen(false);
 
-    // Determine if we need dark text (e.g., on white background pages when not scrolled)
-    const routesWithWhiteBg = ['/packagecatalog', '/about', '/contact', '/payment-success', '/login', '/register', '/user-dashboard', '/guide-dashboard', '/profile'];
-    const isDarkTextNeeded = !isScrolled && (routesWithWhiteBg.includes(location.pathname) || location.pathname.startsWith('/book/'));
+    const handleLogout = async () => {
+        await logout();
+        closeMenu();
+        navigate('/');
+    };
+
+    const routesWithWhiteBg = [
+        '/packagecatalog',
+        '/about',
+        '/contact',
+        '/payment-success',
+        '/login',
+        '/register',
+        '/user-dashboard',
+        '/guide-dashboard',
+        '/profile',
+        '/custom-package',
+    ];
+    const isDarkTextNeeded =
+        !isScrolled &&
+        (routesWithWhiteBg.includes(location.pathname) ||
+            location.pathname.startsWith('/book/') ||
+            location.pathname.startsWith('/custom-booking/') ||
+            location.pathname.startsWith('/packagecatalog/'));
     const textColorClass = isDarkTextNeeded ? 'text-black' : 'text-white';
     const logoColorClass = isDarkTextNeeded ? 'text-black' : 'text-white';
     const logoSubColorClass = isDarkTextNeeded ? 'text-black/60' : 'text-white/60';
@@ -41,24 +63,25 @@ const Navbar = () => {
 
     return (
         <header
-            className={`fixed top-0 left-0 w-full z-50 transition-all duration-500 ${isScrolled ? 'bg-black/40 backdrop-blur-lg py-3 outline-none' : 'bg-transparent py-6'}`}>
-            <div className="max-w-8xl mx-auto px-12">
+            className={`fixed top-0 left-0 w-full z-50 transition-all duration-500 ${isScrolled ? 'bg-black/40 backdrop-blur-lg py-3 outline-none' : 'bg-transparent py-6'}`}
+        >
+            <div className="max-w-8xl mx-auto px-4 sm:px-6 md:px-12">
                 <div className="flex items-center justify-between">
                     {/* --- LOGO --- */}
                     <Link to="/" className="flex items-center gap-2 group">
                         <div className="relative">
-                            <Palmtree className={`w-8 h-8 ${logoColorClass} group-hover:rotate-12 transition-transform duration-300`} />
-                            <div className={`absolute -top-1 -right-1 w-2 h-2 ${logoDotClass} rounded-full`}></div>
+                            <Palmtree className={`w-6 h-6 md:w-8 md:h-8 ${logoColorClass} group-hover:rotate-12 transition-transform duration-300`} />
+                            <div className={`absolute -top-0.5 -right-0.5 w-1.5 h-1.5 md:w-2 md:h-2 ${logoDotClass} rounded-full`}></div>
                         </div>
-                        <div className="flex items-center gap-3">
-                            <span className={`${logoColorClass} text-2xl font-black tracking-tighter uppercase leading-none`}>Ceylon</span>
-                            <div className={`h-6 w-[1px] ${logoSeparatorClass}`}></div>
-                            <span className={`${logoSubColorClass} text-[11px] font-bold tracking-[0.2em] uppercase leading-none`}>TravelMate</span>
+                        <div className="flex items-center gap-2 md:gap-3">
+                            <span className={`${logoColorClass} text-xl md:text-2xl font-black tracking-tighter uppercase leading-none`}>Ceylon</span>
+                            <div className={`h-4 md:h-6 w-[1px] ${logoSeparatorClass}`}></div>
+                            <span className={`${logoSubColorClass} text-[9px] md:text-[11px] font-bold tracking-[0.2em] uppercase leading-none`}>TravelMate</span>
                         </div>
                     </Link>
 
                     {/* --- DESKTOP NAV --- */}
-                    <div className="hidden md:flex items-center gap-10">
+                    <div className="hidden lg:flex items-center gap-10">
                         <NavLink to="/" darkText={isDarkTextNeeded}>Home</NavLink>
                         <NavLink to="/packagecatalog" darkText={isDarkTextNeeded}>Packages</NavLink>
                         <NavLink to="/about" darkText={isDarkTextNeeded}>About Us</NavLink>
@@ -66,7 +89,7 @@ const Navbar = () => {
                     </div>
 
                     {/* --- RIGHT ACTIONS --- */}
-                    <div className="hidden md:flex items-center gap-6">
+                    <div className="hidden lg:flex items-center gap-6">
                         <Link
                             to="/packagecatalog"
                             className={`${isDarkTextNeeded ? 'bg-black text-white' : 'bg-white text-black'} px-8 py-2.5 rounded-full text-sm font-bold hover:opacity-90 transition-all duration-300 shadow-lg hover:shadow-xl`}
@@ -78,8 +101,8 @@ const Navbar = () => {
                             user ? (
                                 <div className="relative group">
                                     <button className={`flex items-center justify-center w-10 h-10 rounded-full ${isDarkTextNeeded ? 'bg-white border-black/10 text-black' : 'bg-black border-white/20 text-white'} hover:opacity-80 transition-all duration-300 overflow-hidden`}>
-                                        {user.image ? (
-                                            <img src={user.image} alt="Profile" className="w-full h-full object-cover" />
+                                        {user.profile?.profilePicture || user.photoURL ? (
+                                            <img src={user.profile?.profilePicture || user.photoURL} alt="Profile" className="w-full h-full object-cover" />
                                         ) : (
                                             <User className="w-5 h-5" />
                                         )}
@@ -88,12 +111,14 @@ const Navbar = () => {
                                     {/* Dropdown Menu */}
                                     <div className="absolute right-0 mt-3 w-56 bg-black/90 backdrop-blur-xl shadow-2xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300 transform origin-top-right scale-95 group-hover:scale-100 z-50 rounded-2xl overflow-hidden border border-white/10">
                                         <div className="p-5 border-b border-white/10">
-                                            <p className="text-[10px] text-white/40 uppercase tracking-widest font-bold mb-1">Account</p>
-                                            <p className="text-sm font-bold text-white truncate">{user.name || 'Traveler'}</p>
+                                            <p className="text-[10px] text-white/40 uppercase tracking-widest font-bold mb-1">
+                                                {user.role === 'admin' ? 'Admin Account' : user.role === 'guide' ? 'Guider Account' : 'Traveler Account'}
+                                            </p>
+                                            <p className="text-sm font-bold text-white truncate">{user.profile?.name || user.displayName || 'Account'}</p>
                                         </div>
                                         <div className="py-2">
                                             <Link
-                                                to={user.role === 'guide' ? "/guide-dashboard" : "/user-dashboard"}
+                                                to={user.role === 'guide' ? '/guide-dashboard' : '/user-dashboard'}
                                                 className="flex items-center gap-3 px-5 py-3 text-sm text-white/70 hover:text-white hover:bg-white/5 transition-colors"
                                             >
                                                 <LayoutDashboard className="w-4 h-4" />
@@ -108,7 +133,7 @@ const Navbar = () => {
                                             </Link>
                                             <div className="my-2 border-t border-white/10"></div>
                                             <button
-                                                onClick={logout}
+                                                onClick={handleLogout}
                                                 className="flex w-full items-center gap-3 px-5 py-3 text-sm font-bold text-red-400 hover:bg-red-500/10 transition-colors"
                                             >
                                                 <LogOut className="w-4 h-4" />
@@ -129,7 +154,7 @@ const Navbar = () => {
                     </div>
 
                     {/* --- MOBILE MENU BUTTON --- */}
-                    <div className="md:hidden">
+                    <div className="lg:hidden">
                         <button onClick={() => setIsMenuOpen(!isMenuOpen)} className={`${textColorClass} p-2`}>
                             <Menu className="w-6 h-6" />
                         </button>
@@ -139,7 +164,8 @@ const Navbar = () => {
 
             {/* --- MOBILE MENU --- */}
             <div
-                className={`md:hidden fixed top-0 left-0 w-full h-screen bg-black z-50 transform transition-transform duration-500 ease-in-out ${isMenuOpen ? 'translate-x-0' : '-translate-x-full'}`}>
+                className={`lg:hidden fixed top-0 left-0 w-full h-screen bg-black z-50 transform transition-transform duration-500 ease-in-out ${isMenuOpen ? 'translate-x-0' : '-translate-x-full'}`}
+            >
                 <div className="flex items-center justify-between h-20 px-6 border-b border-white/10">
                     <Link to="/" onClick={closeMenu} className="flex items-center gap-2">
                         <Palmtree className="w-7 h-7 text-white" />
@@ -150,17 +176,42 @@ const Navbar = () => {
                     </button>
                 </div>
 
-                <div className="flex flex-col items-center justify-center h-[calc(100vh-80px)] space-y-8">
+                <div className="flex flex-col items-center justify-center min-h-[calc(100vh-80px)] overflow-y-auto py-10 px-6 space-y-7">
                     <NavLink to="/" onClick={closeMenu}>Home</NavLink>
                     <NavLink to="/packagecatalog" onClick={closeMenu}>Packages</NavLink>
+                    <NavLink to="/custom-package" onClick={closeMenu}>Custom Trip</NavLink>
                     <NavLink to="/about" onClick={closeMenu}>About Us</NavLink>
                     <NavLink to="/contact" onClick={closeMenu}>Contact Us</NavLink>
+
+                    <Link
+                        to="/packagecatalog"
+                        onClick={closeMenu}
+                        className="bg-[#10b981] text-black px-10 py-3.5 rounded-full text-xs font-bold uppercase tracking-widest"
+                    >
+                        Book Now
+                    </Link>
 
                     {!loading && (
                         user ? (
                             <div className="flex flex-col items-center gap-6 pt-8">
-                                <Link to="/profile" onClick={closeMenu} className="text-white font-medium">Profile</Link>
-                                <button onClick={() => { logout(); closeMenu(); }} className="text-red-400 font-bold uppercase tracking-widest text-xs">
+                                <Link
+                                    to={user.role === 'guide' ? '/guide-dashboard' : '/user-dashboard'}
+                                    onClick={closeMenu}
+                                    className="text-white/80 hover:text-white font-medium text-sm uppercase tracking-widest"
+                                >
+                                    Dashboard
+                                </Link>
+                                <Link to="/profile" onClick={closeMenu} className="flex flex-col items-center gap-4 group">
+                                    <div className="w-20 h-20 rounded-full border-2 border-white/20 overflow-hidden bg-white/5 flex items-center justify-center">
+                                        {user.profile?.profilePicture || user.photoURL ? (
+                                            <img src={user.profile?.profilePicture || user.photoURL} alt="Profile" className="w-full h-full object-cover" />
+                                        ) : (
+                                            <User className="w-10 h-10 text-white/50" />
+                                        )}
+                                    </div>
+                                    <span className="text-white font-medium group-hover:text-white/70 transition-colors">Profile</span>
+                                </Link>
+                                <button onClick={handleLogout} className="text-red-400 font-bold uppercase tracking-widest text-[10px]">
                                     Logout
                                 </button>
                             </div>
@@ -176,4 +227,4 @@ const Navbar = () => {
     );
 };
 
-export default Navbar;
+export default Navbar;

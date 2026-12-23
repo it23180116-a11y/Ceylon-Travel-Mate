@@ -1,8 +1,9 @@
-<<<<<<< Updated upstream
 import { useAuth } from '../context/AuthContext';
 import { Navigate } from 'react-router-dom';
-import { Users, Star, DollarSign, Briefcase, Calendar, MapPin, Mail, User, X, Info, Search, ShieldCheck, Sparkles, TrendingUp } from 'lucide-react';
+import { Users, Star, Briefcase, Calendar, Mail, User, X, Search, ShieldCheck, Sparkles, TrendingUp } from 'lucide-react';
 import { useState, useEffect } from 'react';
+import DirectChat from '../components/DirectChat';
+import { getGuideBookings, getPackageById } from '../data/demoData';
 
 const GuideDashboard = () => {
     const { user, loading } = useAuth();
@@ -10,30 +11,35 @@ const GuideDashboard = () => {
     const [fetchingBookings, setFetchingBookings] = useState(true);
     const [viewingPackage, setViewingPackage] = useState(null);
     const [loadingPkg, setLoadingPkg] = useState(false);
+    const [chatBooking, setChatBooking] = useState(null);
+
+    const refreshBookings = () => {
+        if (user?.uid) {
+            setBookings(getGuideBookings(user.uid));
+            setFetchingBookings(false);
+        }
+    };
 
     useEffect(() => {
-        const fetchBookings = async () => {
-            if (user?.uid) {
-                try {
-                    const res = await fetch(`/api/bookings/guide/${user.uid}`);
-                    if (res.ok) {
-                        const data = await res.json();
-                        setBookings(data);
-                    }
-                } catch (error) { console.error(error); }
-                finally { setFetchingBookings(false); }
-            }
-        };
-        fetchBookings();
+        refreshBookings();
     }, [user]);
 
-    const handleViewPackage = async (packageId) => {
+    const handleViewPackage = (booking) => {
         setLoadingPkg(true);
-        try {
-            const res = await fetch(`/api/packages/${packageId}`);
-            if (res.ok) setViewingPackage(await res.json());
-        } catch (error) { console.error(error); }
-        finally { setLoadingPkg(false); }
+        const pkg = getPackageById(booking.packageId);
+        if (pkg) {
+            setViewingPackage(pkg);
+        } else {
+            setViewingPackage({
+                title: booking.packageName,
+                days: booking.days || 7,
+                price: booking.totalAmount,
+                description: `Bespoke assignment featuring ${booking.accommodation} accommodation, ${booking.vehicle} transport, and ${booking.food} culinary arrangements.`,
+                locations: (booking.locations || []).map((loc) => (typeof loc === 'string' ? { name: loc } : loc)),
+                images: [],
+            });
+        }
+        setLoadingPkg(false);
     };
 
     if (loading) return (
@@ -49,64 +55,68 @@ const GuideDashboard = () => {
     if (user.role !== 'guide') return <Navigate to="/profile" />;
 
     const totalEarnings = bookings.reduce((sum, b) => sum + (b.totalAmount * 0.1), 0);
+    const upcomingPax = bookings
+        .filter((b) => new Date(b.startDate) >= new Date())
+        .reduce((sum, b) => sum + Number(b.passengers || 0), 0);
 
     return (
-        <div className="min-h-screen bg-white text-black font-sans selection:bg-zinc-800 selection:text-white pt-24 pb-32">
-            <div className="max-w-7xl mx-auto px-6">
-                
+        <div className="min-h-screen bg-white text-black font-sans selection:bg-zinc-800 selection:text-white pt-24 pb-20 md:pb-32">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6">
+
                 {/* --- HEADER --- */}
-                <div className="mb-20 animate-fade-up">
-=======
-import React from 'react';
-import { Link } from 'react-router-dom';
-import { Briefcase, Users, Star, TrendingUp, ArrowRight } from 'lucide-react';
-import DemoNoticeBanner from '../components/DemoNoticeBanner';
-import { DEMO_GUIDES } from '../data/demoData';
-
-const GuideDashboard = () => {
-    return (
-        <div className="min-h-screen bg-green-100 text-black font-sans pt-28 pb-32 px-6">
-            <div className="max-w-7xl mx-auto">
-                <div className="mb-12">
->>>>>>> Stashed changes
+                <div className="mb-12 md:mb-20 animate-fade-up">
                     <div className="flex items-center gap-4 mb-4">
-                        <span className="w-12 h-[1px] bg-zinc-300"></span>
+                        <span className="w-12 h-[1px] bg-zinc-200"></span>
                         <span className="text-[10px] font-bold uppercase tracking-[0.4em] text-[#10b981]">Elite Host Access</span>
                     </div>
-                    <h1 className="text-5xl md:text-7xl font-medium tracking-tighter leading-none mb-6">
+                    <h1 className="text-4xl sm:text-5xl md:text-7xl font-medium tracking-tighter leading-none mb-4 md:mb-6">
                         Curator <br />
-                        <span className="italic underline decoration-zinc-200 underline-offset-8">Station</span>
+                        <span className="italic underline decoration-zinc-100 underline-offset-8">Station</span>
                     </h1>
-                    <p className="text-zinc-500 text-xl font-light">Preview of the certified guide station and assignment ledger.</p>
+                    <p className="text-zinc-400 text-lg sm:text-xl font-light">Oversee your island assignments and professional performance.</p>
                 </div>
 
-                <DemoNoticeBanner
-                    title="Guide Dashboard Demo"
-                    message="Live guide assignments, payouts, and traveler messaging require a backend connection and are displayed in preview mode."
-                />
-
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mb-16">
-                    {[
-                        { label: 'Featured Guides', value: `0${DEMO_GUIDES.length}`, icon: Briefcase },
-                        { label: 'Languages', value: '05', icon: Users },
-                        { label: 'Avg Rating', value: '4.9', icon: Star },
-                        { label: 'Showcase Yield', value: '$1,240', icon: TrendingUp },
-                    ].map(({ label, value, icon: Icon }) => (
-                        <div key={label} className="p-10 rounded-[3rem] bg-white border border-zinc-100 shadow-lg shadow-black/5">
-                            <div className="w-12 h-12 rounded-2xl bg-zinc-50 flex items-center justify-center text-[#10b981] mb-10">
-                                <Icon size={24} />
-                            </div>
-                            <p className="text-[9px] font-bold uppercase tracking-[0.3em] text-zinc-400 mb-2">{label}</p>
-                            <p className="text-5xl font-medium tracking-tighter">{value}</p>
+                {/* --- STATS GRID --- */}
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-8 mb-14 md:mb-24 animate-fade-up" style={{ animationDelay: '0.1s' }}>
+                    <div className="p-6 sm:p-10 rounded-[2rem] sm:rounded-[3rem] bg-zinc-50 border border-zinc-100 group hover:shadow-xl transition-all duration-700">
+                        <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-white flex items-center justify-center text-[#10b981] shadow-sm mb-6 sm:mb-12 group-hover:scale-110 transition-transform">
+                            <Briefcase size={22} />
                         </div>
-                    ))}
+                        <p className="text-[9px] font-bold uppercase tracking-[0.2em] sm:tracking-[0.3em] text-zinc-400 mb-2">Total Assignments</p>
+                        <p className="text-3xl sm:text-5xl font-medium tracking-tighter">{bookings.length < 10 ? `0${bookings.length}` : bookings.length}</p>
+                    </div>
+
+                    <div className="p-6 sm:p-10 rounded-[2rem] sm:rounded-[3rem] bg-zinc-50 border border-zinc-100 group hover:shadow-xl transition-all duration-700">
+                        <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-white flex items-center justify-center text-[#10b981] shadow-sm mb-6 sm:mb-12 group-hover:scale-110 transition-transform">
+                            <Users size={22} />
+                        </div>
+                        <p className="text-[9px] font-bold uppercase tracking-[0.2em] sm:tracking-[0.3em] text-zinc-400 mb-2">Upcoming Pax</p>
+                        <p className="text-3xl sm:text-5xl font-medium tracking-tighter">
+                            {upcomingPax < 10 ? `0${upcomingPax}` : upcomingPax}
+                        </p>
+                    </div>
+
+                    <div className="p-6 sm:p-10 rounded-[2rem] sm:rounded-[3rem] bg-zinc-50 border border-zinc-100 group hover:shadow-xl transition-all duration-700">
+                        <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-white flex items-center justify-center text-[#10b981] shadow-sm mb-6 sm:mb-12 group-hover:scale-110 transition-transform">
+                            <Star size={22} />
+                        </div>
+                        <p className="text-[9px] font-bold uppercase tracking-[0.2em] sm:tracking-[0.3em] text-zinc-400 mb-2">Service Rating</p>
+                        <p className="text-3xl sm:text-5xl font-medium tracking-tighter">{user.profile?.rating || '4.8'}</p>
+                    </div>
+
+                    <div className="p-6 sm:p-10 rounded-[2rem] sm:rounded-[3rem] bg-zinc-50 border border-zinc-100 group hover:shadow-xl transition-all duration-700">
+                        <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-white flex items-center justify-center text-[#10b981] shadow-sm mb-6 sm:mb-12 group-hover:scale-110 transition-transform">
+                            <TrendingUp size={22} />
+                        </div>
+                        <p className="text-[9px] font-bold uppercase tracking-[0.2em] sm:tracking-[0.3em] text-zinc-400 mb-2">Authorization Yield</p>
+                        <p className="text-3xl sm:text-5xl font-medium tracking-tighter text-[#10b981]">${totalEarnings.toFixed(0)}</p>
+                    </div>
                 </div>
 
-<<<<<<< Updated upstream
                 {/* --- ASSIGNMENTS BOARD --- */}
                 <div className="animate-fade-up" style={{ animationDelay: '0.2s' }}>
-                    <div className="p-10 md:p-16 rounded-[4rem] bg-white border border-zinc-100 shadow-2xl shadow-black/5">
-                        <div className="flex justify-between items-center mb-16">
+                    <div className="p-6 sm:p-10 md:p-16 rounded-[2rem] sm:rounded-[4rem] bg-white border border-zinc-100 shadow-2xl shadow-black/5">
+                        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-10 md:mb-16">
                             <h2 className="text-3xl font-medium tracking-tight">Assignment Ledger</h2>
                             <div className="flex items-center gap-3 px-4 py-2 bg-zinc-50 rounded-full border border-zinc-100 text-[10px] font-bold uppercase tracking-widest">
                                 <span className="w-2 h-2 rounded-full bg-[#10b981] animate-pulse"></span>
@@ -125,11 +135,11 @@ const GuideDashboard = () => {
                             ) : (
                                 bookings.map((booking) => (
                                     <div key={booking.id} className="group flex flex-col xl:flex-row xl:items-center justify-between gap-12 pb-16 last:pb-0 border-b border-zinc-50 last:border-0 transition-all">
-                                        
+
                                         <div className="flex-1 space-y-6">
                                             <div className="space-y-2">
-                                                <h3 
-                                                    onClick={() => handleViewPackage(booking.packageId)}
+                                                <h3
+                                                    onClick={() => handleViewPackage(booking)}
                                                     className="text-3xl font-medium tracking-tighter cursor-pointer hover:text-[#10b981] transition-colors"
                                                 >
                                                     {booking.packageName}
@@ -137,8 +147,8 @@ const GuideDashboard = () => {
                                                 <div className="flex flex-wrap gap-6 text-[10px] font-bold uppercase tracking-[0.2em] text-zinc-400">
                                                     <span className="flex items-center gap-2 text-[#10b981] bg-[#10b981]/5 px-3 py-1 rounded-full"><Calendar size={14} /> {new Date(booking.startDate).toLocaleDateString()}</span>
                                                     <span className="flex items-center gap-2 py-1"><Users size={14} /> {booking.passengers} Pax Group</span>
-                                                    <button 
-                                                        onClick={() => handleViewPackage(booking.packageId)}
+                                                    <button
+                                                        onClick={() => handleViewPackage(booking)}
                                                         className="flex items-center gap-2 text-black hover:text-[#10b981] transition-colors underline underline-offset-4"
                                                     >
                                                         <Search size={14} /> Review Briefing
@@ -146,17 +156,27 @@ const GuideDashboard = () => {
                                                 </div>
                                             </div>
 
-                                            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 p-10 bg-zinc-50/50 rounded-[3rem] border border-zinc-100 group-hover:border-[#10b981]/20 transition-all duration-500">
+                                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8 p-6 sm:p-10 bg-zinc-50/50 rounded-[2rem] sm:rounded-[3rem] border border-zinc-100 group-hover:border-[#10b981]/20 transition-all duration-500">
                                                 <div className="space-y-4">
                                                     <p className="text-[9px] font-bold uppercase tracking-widest text-zinc-300">Primary Contact</p>
                                                     <div className="space-y-1">
-                                                        <p className="text-xl font-medium tracking-tight flex items-center gap-3">
+                                                        <div className="text-xl font-medium tracking-tight flex items-center gap-3">
                                                             <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center border border-zinc-200"><User size={14} className="text-[#10b981]" /></div>
-                                                            {booking.userName}
-                                                        </p>
+                                                            <span>{booking.userName}</span>
+                                                        </div>
                                                         <p className="text-sm font-light text-zinc-400 ml-11">{booking.userEmail}</p>
                                                     </div>
+                                                    <button
+                                                        onClick={() => setChatBooking(booking)}
+                                                        className="mt-4 ml-11 px-6 py-2 bg-black text-white rounded-2xl text-[9px] font-bold uppercase tracking-widest hover:bg-[#10b981] transition-all flex items-center gap-2 w-fit relative"
+                                                    >
+                                                        <Mail size={12} /> Contact Traveler
+                                                        {booking.lastMessageAt > (booking.lastReadGuideAt || 0) && booking.lastSenderId !== user.uid && (
+                                                            <span className="absolute -top-1 -right-1 w-3 h-3 bg-red-500 rounded-full border-2 border-white animate-pulse"></span>
+                                                        )}
+                                                    </button>
                                                 </div>
+
                                                 <div className="space-y-4">
                                                     <p className="text-[9px] font-bold uppercase tracking-widest text-zinc-300">Expedition Metadata</p>
                                                     <div className="flex flex-wrap gap-2">
@@ -168,7 +188,7 @@ const GuideDashboard = () => {
                                             </div>
                                         </div>
 
-                                        <div className="flex flex-row xl:flex-col justify-between items-end border-t xl:border-t-0 xl:border-l border-zinc-100 pt-8 xl:pt-4 xl:pl-16 min-w-[200px] gap-8">
+                                        <div className="flex flex-row xl:flex-col justify-between items-end border-t xl:border-t-0 xl:border-l border-zinc-100 pt-6 xl:pt-4 xl:pl-16 xl:min-w-[200px] gap-6 sm:gap-8">
                                             <div className="md:text-right">
                                                 <p className="text-[9px] font-bold uppercase tracking-widest text-zinc-300 mb-1">Authorization</p>
                                                 <div className="flex items-center md:justify-end gap-2 text-[#10b981] font-medium tracking-tighter text-xl uppercase">
@@ -192,13 +212,13 @@ const GuideDashboard = () => {
 
             {/* --- ASSIGNMENT BRIEFING MODAL --- */}
             {viewingPackage && (
-                <div className="fixed inset-0 z-[100] flex items-center justify-center p-6 bg-black/60 backdrop-blur-md animate-fade-in">
-                    <div className="bg-white rounded-[4rem] w-full max-w-4xl max-h-[90vh] overflow-y-auto relative p-12 md:p-20 shadow-2xl">
-                        <button 
+                <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6 bg-black/60 backdrop-blur-md animate-fade-in">
+                    <div className="bg-white rounded-[2rem] sm:rounded-[4rem] w-full max-w-4xl max-h-[90vh] overflow-y-auto custom-scrollbar relative p-6 sm:p-12 md:p-20 shadow-2xl">
+                        <button
                             onClick={() => setViewingPackage(null)}
-                            className="absolute top-12 right-12 text-zinc-300 hover:text-black transition-colors"
+                            className="absolute top-6 right-6 sm:top-12 sm:right-12 text-zinc-300 hover:text-black transition-colors"
                         >
-                            <X size={32} />
+                            <X size={28} />
                         </button>
 
                         <div className="flex items-center gap-4 mb-6 text-[#10b981]">
@@ -231,37 +251,47 @@ const GuideDashboard = () => {
                             <div>
                                 <h4 className="text-[11px] font-bold uppercase tracking-[0.3em] text-zinc-300 mb-6">Planned Geography</h4>
                                 <div className="flex flex-wrap gap-3 mb-12">
-                                    {viewingPackage.places?.map((place, idx) => (
+                                    {viewingPackage.locations?.map((loc, idx) => (
                                         <span key={idx} className="px-5 py-2 bg-black text-white rounded-xl text-[10px] font-bold uppercase tracking-widest">
-                                            {place}
-=======
-                <div className="p-10 md:p-14 rounded-[4rem] bg-white border border-zinc-100 shadow-2xl shadow-black/5">
-                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-10">
-                        <h2 className="text-3xl font-medium tracking-tight">Certified Curators</h2>
-                        <Link to="/packagecatalog" className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-[#10b981] hover:underline">
-                            View Tour Packages <ArrowRight size={14} />
-                        </Link>
-                    </div>
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                        {DEMO_GUIDES.map((guide) => (
-                            <div key={guide.id} className="p-8 rounded-[2.5rem] bg-zinc-50 border border-zinc-100">
-                                <p className="text-xl font-medium tracking-tight mb-1">{guide.name}</p>
-                                <p className="text-[10px] font-bold uppercase tracking-widest text-[#10b981] mb-4">
-                                    Rating: {guide.rating} ★ • {guide.experienceLevel}
-                                </p>
-                                <div className="flex flex-wrap gap-2">
-                                    {guide.languagesSpoken.map((lang) => (
-                                        <span key={lang} className="px-3 py-1 bg-white rounded-full border border-zinc-100 text-[10px] font-bold uppercase tracking-widest text-zinc-500">
-                                            {lang}
->>>>>>> Stashed changes
+                                            {typeof loc === 'string' ? loc : loc.name}
                                         </span>
                                     ))}
                                 </div>
                             </div>
-                        ))}
+
+                            {viewingPackage.images && viewingPackage.images.length > 0 && (
+                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:h-48">
+                                    {viewingPackage.images.slice(0, 3).map((img, idx) => (
+                                        <div key={idx} className="h-44 sm:h-full rounded-[1.5rem] sm:rounded-[2rem] overflow-hidden grayscale hover:grayscale-0 transition-all duration-700">
+                                            <img src={img} alt="Destination" className="w-full h-full object-cover" />
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+
+                        <div className="mt-16 pt-10 border-t border-zinc-100 flex justify-end">
+                            <button
+                                onClick={() => setViewingPackage(null)}
+                                className="px-12 py-5 bg-black text-white font-bold rounded-3xl text-[10px] uppercase tracking-widest hover:bg-zinc-800 transition-all"
+                            >
+                                Finish Review
+                            </button>
+                        </div>
                     </div>
                 </div>
-<<<<<<< Updated upstream
+            )}
+
+            {/* Chat Modal */}
+            {chatBooking && (
+                <DirectChat
+                    bookingId={chatBooking.id}
+                    senderId={user.uid}
+                    senderName={user.profile?.name || 'Guide'}
+                    recipientName={chatBooking.userName || 'Traveler'}
+                    onClose={() => { setChatBooking(null); refreshBookings(); }}
+                    userRole="guide"
+                />
             )}
 
             {/* Loading Mask */}
@@ -270,9 +300,6 @@ const GuideDashboard = () => {
                     <div className="w-12 h-12 border-4 border-[#10b981] border-t-transparent rounded-full animate-spin"></div>
                 </div>
             )}
-=======
-            </div>
->>>>>>> Stashed changes
         </div>
     );
 };
